@@ -350,7 +350,7 @@ body.dark .success-card .order-no{color:var(--yellow)}
 .table-pick.sel .chair{background:#173A6B}
 .table-check{position:absolute;z-index:3;top:4px;right:8px;width:26px;height:26px;border-radius:999px;background:var(--green);color:#fff;font-weight:900;display:grid;place-items:center;box-shadow:0 6px 14px rgba(22,163,74,.45);animation:checkPop .35s both}
 .order-card.s-diantar{border-top-color:var(--green2)}
-</style>
+.topbar{z-index:70;box-shadow:0 10px 26px rgba(15,42,78,.14)}.tabbar button{padding:11px 8px}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1731,7 +1731,7 @@ async function bootstrapSync(){
     if(data.settings){const dark=S.settings.dark;S.settings={...S.settings,...data.settings,dark}}
     window._sold=data.sold||null;
     saveLocal();
-    if(!currentUser()||document.querySelector(".cust-hero"))renderCustomer();
+    if(!currentUser()||document.querySelector(".cust-hero"))renderCustomer();else if(page==="menu")renderApp();
   }catch(e){/* offline: pakai cache lokal */}
 }
 function topSellerIds(){
@@ -1818,7 +1818,7 @@ function orderCardHTML(o,actions){
 function renderApp(){
   const u=currentUser();if(!u){renderCustomer();return}
   document.body.classList.toggle("dark",!!S.settings.dark);
-  const tabs=[];
+  const tabs=[["menu","🍽️ Menu"]];
   if(u.role==="admin"||u.role==="kasir")tabs.push(["kasir","🧾 Kasir"]);
   if(u.role==="admin"||u.role==="chef")tabs.push(["dapur","👨‍🍳 Dapur"]);
   if(u.role==="admin")tabs.push(["admin","🔐 Admin"]);
@@ -1836,11 +1836,34 @@ function renderApp(){
         <button class="btn btn-red btn-sm" onclick="doLogout()">Keluar</button></div>
       </div>
     </div>
-    <nav class="tabbar"><button onclick="renderCustomer()">🍽️ Menu</button>${tabs.map(([id,label])=>`<button class="${page===id?"on":""}" onclick="goPage('${id}')">${label}${id==="dapur"&&kitchenCount?`<span class="dot">${kitchenCount}</span>`:""}${id==="kasir"&&kasirCount?`<span class="dot">${kasirCount}</span>`:""}</button>`).join("")}</nav>
+    <nav class="tabbar">${tabs.map(([id,label])=>`<button class="${page===id?"on":""}" onclick="goPage('${id}')">${label}${id==="dapur"&&kitchenCount?`<span class="dot">${kitchenCount}</span>`:""}${id==="kasir"&&kasirCount?`<span class="dot">${kasirCount}</span>`:""}</button>`).join("")}</nav>
   </div></header>
   <main class="wrap" id="page-root"></main>
   <div class="footer-note">AI-Kasir • Data tersimpan di Google Sheet (Database AI-Kasir) via Apps Script • ${fmtDate(Date.now())}</div>`;
-  ({kasir:renderPOS,dapur:renderKitchen,admin:renderAdmin}[page]||renderPOS)();
+  ({menu:renderStaffMenu,kasir:renderPOS,dapur:renderKitchen,admin:renderAdmin}[page]||renderPOS)();
+}
+
+/* ---------- Halaman Menu staf (beda dari Menu customer) ---------- */
+function renderStaffMenu(){
+  const t=custTotals();
+  $("#page-root").innerHTML=`
+  <h2 class="sec-title" style="margin-top:2px">🍽️ Menu — Buat Pesanan</h2>
+  <p class="sec-sub">Halaman khusus staf untuk membuat pesanan. Tombol Menu / Kasir / Dapur di atas selalu menempel, jadi pindah halaman tinggal ketuk.</p>
+  <div class="search-box"><input id="cust-search" placeholder="Cari menu…" value="${esc(custSearch)}" oninput="custSearch=this.value;renderCustGrid()"/></div>
+  <div class="cat-row" style="margin-top:10px">${categories().map(c=>`<button class="chip ${custCat===c?"on":""}" onclick="custCat='${esc(c)}';renderStaffMenu()">${c==="Ayam"?"🍗":c==="Latte"?"🧋":c==="Coffee"?"☕":"🍽️"} ${esc(c)}</button>`).join("")}</div>
+  <div id="cust-grid-wrap">${custGridHTML()}</div>
+  ${t.count?`<button class="cust-bar" onclick="custCheckoutModal()">
+    <span><b>${t.count} item • ${rp(t.total)}</b><small>${esc(custCart.items.map(i=>i.qty+"× "+i.name).join(", ")).slice(0,64)}</small></span>
+    <span class="go">Lihat Pesanan →</span></button>`:""}`;
+}
+function custAdd(id,delta){
+  const m=S.menu.find(x=>x.id===id);if(!m)return;
+  const ex=custCart.items.find(x=>x.menuId===id);
+  if(delta>0&&m.stock!==null&&((ex?ex.qty:0)+delta)>m.stock){toast("Maaf, stok "+m.name+" tinggal "+m.stock,"err");return}
+  if(ex){ex.qty+=delta;if(ex.qty<=0)custCart.items=custCart.items.filter(x=>x.menuId!==id)}
+  else if(delta>0)custCart.items.push({menuId:m.id,name:m.name,category:m.category,price:m.price,cost:m.cost||0,qty:1,note:""});
+  saveCustCart();
+  if(currentUser()&&page==="menu")renderApp();else renderCustomer();
 }
 /* ---------- Kasir: bayar, edit, struk, histori, selesai ---------- */
 function kasirActions(o){
@@ -2069,7 +2092,10 @@ function custSubmit(){
   savePending(q);
   custCart=blankCust();saveCustCart();saveLocal();
   try{localStorage.setItem("aiKasir.lastOrder",tempId)}catch(e){}
-  closeModal();beep();renderCustSuccess(tempId);
+  closeModal();beep();
+  const u=currentUser();
+  if(u){toast("Pesanan terkirim ke dapur 👨‍🍳");page=u.role==="chef"?"dapur":"kasir";renderApp()}
+  else renderCustSuccess(tempId);
   flushPending();
 }
 let flushingPending=false;
