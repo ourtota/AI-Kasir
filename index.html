@@ -321,33 +321,14 @@ body.dark .success-card .order-no{color:var(--yellow)}
 .menu-thumb{width:52px;height:40px;object-fit:cover;border-radius:10px;vertical-align:middle;margin-right:8px;border:1.5px solid var(--line)}
 .pos-thumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin-bottom:9px}
 
-/* ===== UI 13 Des: stepper ringkas dalam frame + popup checkout lega ===== */
-.cust-card .bd{padding:12px}
-.cust-card .row{flex-direction:column;align-items:stretch;gap:9px;margin-top:9px;min-width:0}
-.cust-card .price{font-size:15.5px;white-space:nowrap}
-.add-btn{width:100%;height:42px;min-height:42px;border-radius:14px;font-size:15px;font-family:Montserrat,sans-serif;letter-spacing:.01em;box-shadow:0 7px 16px rgba(255,122,41,.35)}
-.cust-stepper{display:flex;width:100%;max-width:100%;box-sizing:border-box;align-items:center;justify-content:space-between;gap:6px;background:linear-gradient(145deg,#173A6B,#24509B);border-radius:14px;padding:4px;box-shadow:0 7px 16px rgba(23,58,107,.28)}
-.cust-stepper button{width:38px;height:34px;min-height:34px;flex:0 0 38px;border-radius:11px;background:rgba(255,255,255,.18);font-size:19px;line-height:1;display:grid;place-items:center;transition:.12s}
-.cust-stepper button:active{transform:scale(.9);background:var(--yellow);color:#173A6B}
-.cust-stepper b{flex:1;min-width:0;font-family:Montserrat,sans-serif;font-size:15px}
-.qty-ctrl{background:linear-gradient(145deg,#173A6B,#24509B);border:0;padding:3px;gap:3px}
-.qty-ctrl button{width:32px;height:32px;min-height:32px;background:rgba(255,255,255,.18);color:#fff;border-radius:999px}
-.qty-ctrl button:hover{background:var(--yellow);color:#173A6B}
-.qty-ctrl b{color:#fff;min-width:24px}
+/* ===== Tombol jumlah sedikit lebih kecil (versi sebelumnya dipertahankan) ===== */
+.add-btn{width:38px;height:38px;min-height:38px;font-size:21px}
+.cust-stepper{padding:2px;gap:1px}
+.cust-stepper button{width:31px;height:31px;min-height:31px;font-size:17px}
+.cust-stepper b{min-width:22px;font-size:14px}
+.qty-ctrl button{width:29px;height:29px;min-height:29px;font-size:15px}
+.qty-ctrl b{min-width:22px}
 .money-in{font-family:Montserrat,sans-serif;font-weight:800;letter-spacing:.01em}
-.modal.checkout{width:min(700px,100%);border-radius:28px}
-.modal.checkout .modal-head{padding:22px 26px 0}
-.modal.checkout .modal-head h3{font-size:17.5px}
-.modal.checkout .modal-body{padding:16px 26px 26px;font-size:13.5px}
-.modal.checkout .cart-item{padding:14px 16px;border-radius:18px}
-.modal.checkout .cart-item b{font-size:13.5px}
-.modal.checkout .field label{font-size:12px}
-.modal.checkout .field input{padding:11px 14px;font-size:14px}
-.modal.checkout .pay-grid button{padding:11px 6px;font-size:13px}
-.modal.checkout .totals{font-size:13.5px;gap:7px}
-.modal.checkout .totals .grand{font-size:17.5px}
-.modal.checkout .sec-sub{font-size:12.5px}
-@media(max-width:560px){.modal.checkout .modal-head{padding:20px 18px 0}.modal.checkout .modal-body{padding:14px 18px 20px}}
 </style>
 </head>
 <body>
@@ -1451,8 +1432,8 @@ function custGridHTML(){
           ${out?`<span class="soldout">HABIS</span>`:""}</div>
         <div class="bd"><span class="cat">${esc(m.category)}</span><b class="name">${esc(m.name)}</b>
           <div class="row"><span class="price">${rp(m.price)}</span>
-          ${out?"":inCart?`<span class="cust-stepper"><button onclick="custAdd('${m.id}',-1)">−</button><b>${inCart.qty}</b><button onclick="custAdd('${m.id}',1)">+ Tambah</button></span>`
-            :`<button class="add-btn" aria-label="Tambah ${esc(m.name)}" onclick="custAdd('${m.id}',1)">+ Tambah</button>`}
+          ${out?"":inCart?`<span class="cust-stepper"><button onclick="custAdd('${m.id}',-1)">−</button><b>${inCart.qty}</b><button onclick="custAdd('${m.id}',1)">+</button></span>`
+            :`<button class="add-btn" aria-label="Tambah ${esc(m.name)}" onclick="custAdd('${m.id}',1)">+</button>`}
           </div></div></article>`;
     }).join("")}</div>`;
   }).join("");
