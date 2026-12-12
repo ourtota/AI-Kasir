@@ -329,6 +329,27 @@ body.dark .success-card .order-no{color:var(--yellow)}
 .qty-ctrl button{width:29px;height:29px;min-height:29px;font-size:15px}
 .qty-ctrl b{min-width:22px}
 .money-in{font-family:Montserrat,sans-serif;font-weight:800;letter-spacing:.01em}
+
+/* ===== v4: pop-up pilih meja animasi ===== */
+.table-pick-btn{width:100%;border:1.5px solid var(--line);background:var(--cream);color:var(--ink);border-radius:14px;padding:12px 14px;font-weight:900;font-size:14.5px;cursor:pointer;text-align:left;transition:.15s}
+.table-pick-btn:hover{border-color:var(--orange);transform:translateY(-1px)}
+.table-pick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 14px;padding:10px 6px 2px}
+@media(min-width:560px){.table-pick-grid{grid-template-columns:repeat(4,1fr)}}
+@keyframes tablePop{0%{opacity:0;transform:translateY(14px) scale(.8)}60%{opacity:1;transform:translateY(-3px) scale(1.04)}100%{opacity:1;transform:none}}
+@keyframes checkPop{0%{transform:scale(0) rotate(-30deg)}70%{transform:scale(1.35) rotate(8deg)}100%{transform:scale(1)}}
+.table-pick{position:relative;border:0;background:transparent;cursor:pointer;padding:16px 14px;animation:tablePop .45s both}
+.table-pick .tabletop{position:relative;z-index:2;display:grid;place-items:center;width:64px;height:64px;margin:0 auto;border-radius:20px;background:linear-gradient(145deg,#FFF8EC,#FFE9C4);border:2.5px solid #E8C98A;color:#173A6B;font-family:Montserrat,sans-serif;font-weight:900;font-size:24px;box-shadow:0 8px 18px rgba(138,75,18,.22);transition:.18s}
+.table-pick .chair{position:absolute;z-index:1;width:26px;height:12px;border-radius:6px;background:#C98B4B;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);transition:.18s}
+.table-pick .c-top{top:2px;left:50%;transform:translateX(-50%)}
+.table-pick .c-bottom{bottom:2px;left:50%;transform:translateX(-50%)}
+.table-pick .c-left{left:0;top:50%;width:12px;height:26px;transform:translateY(-50%)}
+.table-pick .c-right{right:0;top:50%;width:12px;height:26px;transform:translateY(-50%)}
+.table-pick:hover .tabletop{transform:translateY(-3px) scale(1.05);border-color:var(--orange)}
+.table-pick:active .tabletop{transform:scale(.94)}
+.table-pick.sel .tabletop{background:linear-gradient(145deg,var(--orange2),var(--orange));border-color:var(--orange);color:#fff;transform:scale(1.1);box-shadow:0 14px 28px rgba(255,122,41,.45)}
+.table-pick.sel .chair{background:#173A6B}
+.table-check{position:absolute;z-index:3;top:4px;right:8px;width:26px;height:26px;border-radius:999px;background:var(--green);color:#fff;font-weight:900;display:grid;place-items:center;box-shadow:0 6px 14px rgba(22,163,74,.45);animation:checkPop .35s both}
+.order-card.s-diantar{border-top-color:var(--green2)}
 </style>
 </head>
 <body>
@@ -538,7 +559,7 @@ function renderApp(){
         <button class="btn btn-red btn-sm" onclick="doLogout()">Keluar</button></div>
       </div>
     </div>
-    <nav class="tabbar"><button onclick="renderCustomer()">🍽️ Menu Customer</button>${tabs.map(([id,label])=>`<button class="${page===id?"on":""}" onclick="goPage('${id}')">${label}${id==="dapur"&&active?`<span class="dot">${active}</span>`:""}</button>`).join("")}</nav>
+    <nav class="tabbar"><button onclick="renderCustomer()">🍽️ Menu</button>${tabs.map(([id,label])=>`<button class="${page===id?"on":""}" onclick="goPage('${id}')">${label}${id==="dapur"&&active?`<span class="dot">${active}</span>`:""}</button>`).join("")}</nav>
   </div></header>
   <main class="wrap" id="page-root"></main>
   <div class="footer-note">AI-Kasir • Data tersimpan di Google Sheet (Database AI-Kasir) via Apps Script • Backup berkala dari Admin → Laporan • ${fmtDate(Date.now())}</div>`;
@@ -1050,7 +1071,7 @@ function hourChart(days){
 function renderMenuAdmin(){
   const list=S.menu.filter(m=>(menuFilter.cat==="Semua"||m.category===menuFilter.cat)&&m.name.toLowerCase().includes(menuFilter.q.toLowerCase()));
   $("#admin-root").innerHTML=`
-  <div class="notice info">🍽️ <span>Menu yang tampil adalah menu <b>Tota Cafe &amp; Resto</b> (harga sudah termasuk pajak). Semua bisa diedit, ditambah, atau dihapus — perubahan langsung tampil di halaman Kasir.</span></div>
+  <div class="notice info">🍽️ <span>Menu yang tampil adalah menu <b>Tota Cafe &amp; Resto</b> (harga sudah termasuk pajak). Semua bisa diedit, ditambah, atau dihapus — perubahan langsung tampil di halaman Menu.</span></div>
   <div class="toolbar">
     <div class="search-box" style="flex:1 1 200px"><input placeholder="Cari menu…" value="${esc(menuFilter.q)}" oninput="menuFilter.q=this.value;renderMenuAdminList()"/></div>
     <div class="field"><label>Kategori</label><select onchange="menuFilter.cat=this.value;renderMenuAdmin()">
@@ -1074,7 +1095,7 @@ function menuAdminListHTML(list){
     <td>${m.price?Math.round((m.price-(m.cost||0))/m.price*100):0}%</td>
     <td>${m.stock===null?"∞":m.stock}${m.stock!==null&&m.stock<=5?' <span class="badge b-belum">Menipis</span>':""}</td>
     <td><span class="badge ${m.available?"b-lunas":"b-off"}">${m.available?"Aktif":"Nonaktif"}</span></td>
-    <td style="white-space:nowrap"><button class="btn btn-soft btn-sm" onclick="menuForm('${m.id}')">✏️ Edit</button>
+    <td style="white-space:nowrap"><button class="btn btn-yellow btn-sm" onclick="menuForm('${m.id}')">✏️ Edit Menu</button>
     <button class="btn btn-soft btn-sm" onclick="duplicateMenu('${m.id}')">📄 Duplikat</button>
     <button class="btn btn-red btn-sm" onclick="deleteMenu('${m.id}')">🗑️</button></td></tr>`).join("")}</tbody></table></div>
   <p class="sec-sub" style="margin-top:10px">${list.length} menu tampil dari total ${S.menu.length}. HPP dipakai untuk estimasi laba kotor di dashboard.</p>`;
@@ -1101,7 +1122,7 @@ function menuFormBase(id){
     <div class="grid2">
       <div class="field"><label>Stok</label><input id="mf-stock" type="number" min="0" value="${m.stock===null?"":m.stock}" placeholder="Kosongkan = tak terbatas"/></div>
       <div class="field"><label>Status</label><select id="mf-available">
-        <option value="1" ${m.available?"selected":""}>Aktif (tampil di kasir)</option>
+        <option value="1" ${m.available?"selected":""}>Aktif (tampil di Menu)</option>
         <option value="0" ${!m.available?"selected":""}>Nonaktif (disembunyikan)</option></select></div>
     </div>
     <div class="field"><label>Deskripsi (opsional)</label><input id="mf-desc" value="${esc(m.desc||"")}" placeholder="cth: level pedas bisa dipilih"/></div>
@@ -1477,7 +1498,7 @@ function custCheckoutModal(){
     </div>
     <button class="btn btn-orange btn-block" style="margin-top:14px;font-size:16px;padding:15px" onclick="custSubmit()">✅ Kirim Pesanan ke Dapur</button>
     <p class="sec-sub" style="text-align:center;margin:10px 0 0">Pesanan langsung masuk antrian dapur. Bayar di kasir sambil sebut nomor pesananmu.</p>
-  </div>`,"checkout");
+  </div>`);
 }
 function custAddModal(id,delta){custAdd(id,delta);if(custTotals().count)custCheckoutModal();else closeModal()}
 function custNote(id,v){const it=custCart.items.find(x=>x.menuId===id);if(it){it.note=v;saveCustCart()}}
@@ -1589,7 +1610,7 @@ function renderDashboard(){
       <div class="hs"><small>📱 Pesan Sendiri Hari Ini</small><b>${today.filter(o=>o.source==="customer").length} pesanan</b></div>
     </div>
     <div class="quick">
-      <button class="btn btn-yellow btn-sm" onclick="renderCustomer()">🍽️ Lihat Halaman Customer</button>
+      <button class="btn btn-yellow btn-sm" onclick="renderCustomer()">🍽️ Lihat Halaman Menu</button>
       <button class="btn btn-soft btn-sm" onclick="goPage('dapur')">👨‍🍳 Layar Dapur</button>
       <button class="btn btn-soft btn-sm" onclick="adminTab='menu';renderAdmin()">✏️ Edit Menu &amp; Foto</button>
       <button class="btn btn-soft btn-sm" onclick="adminTab='laporan';renderAdmin()">💾 Laporan &amp; Backup</button>
@@ -1604,7 +1625,7 @@ function menuForm(id){
   const body=$("#modal-root .modal-body");if(!body)return;
   const saveBtn=body.querySelector("button.btn-green");
   const wrap=document.createElement("div");
-  wrap.innerHTML=`<div class="field"><label>Foto Menu (tampil besar di halaman customer)</label>
+  wrap.innerHTML=`<div class="field"><label>Foto Menu (tampil besar di halaman Menu)</label>
     <img id="mf-preview" src="${m?menuImg(m):IMG.ayam1}" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;border:1.5px solid var(--line);margin-bottom:8px"/>
     <div style="display:flex;gap:7px;flex-wrap:wrap">
       ${[["ayam1","🍗 Ayam Saus"],["ayam2","🍗 Ayam Bakar"],["latte","🧋 Latte"],["coffee","☕ Coffee"]].map(([k,label])=>`<button type="button" class="chip" onclick="pickMenuImg('${k}')">${label}</button>`).join("")}
@@ -1771,8 +1792,342 @@ async function doLoginModal(e){
   return false;
 }
 setInterval(()=>{
-  if(session&&session.token&&currentUser()&&["dapur","riwayat"].includes(page))pullState(true);
+  if(session&&session.token&&currentUser()&&["dapur","kasir"].includes(page))pullState(true);
 },25000);
+
+
+/* ============================================================
+   v4 — Alur Menu / Kasir / Dapur (13 Des 2026)
+   Pesan hanya dari Menu. Kasir: bayar, edit, struk, histori, selesai.
+   Dapur: Mulai Masak -> Sudah Diantar. Customer back-sync + pilih meja.
+   ============================================================ */
+let kasirTab="pesanan", kasirHistQ="";
+const STATUS_LABEL={baru:"Baru",dimasak:"Dimasak",siap:"Siap Diantar",diantar:"Sudah Diantar",selesai:"Selesai",batal:"Batal"};
+function activeOrders(){return S.orders.filter(o=>["baru","dimasak","siap","diantar"].includes(o.status))}
+function orderCardHTML(o,actions){
+  return `<article class="order-card s-${o.status}">
+    <div class="order-head"><div><b>${esc(o.no)}</b>${o.source==="customer"?' <span class="badge b-accent">📱 Pesan Sendiri</span>':""}
+      <div class="order-meta">${esc(o.customer)}${o.table?" • 🪑 Meja "+esc(o.table):""} • ${esc(o.type)}<br/>${fmtDT(o.createdAt)} • ${elapsedHTML(o)}</div></div>
+      <div style="text-align:right"><span class="badge b-${o.status==="diantar"?"siap":o.status}">${STATUS_LABEL[o.status]||o.status}</span><br/><span class="badge b-${o.paymentStatus}" style="margin-top:4px">${o.paymentStatus==="lunas"?"Lunas":"Belum Bayar"}</span></div></div>
+    <div class="order-items">${o.items.map(it=>`<div><div class="oi"><span><b>${it.qty}×</b> ${esc(it.name)}</span><span>${rp(it.qty*it.price)}</span></div>${it.note?`<div class="oi-note">↳ ${esc(it.note)}</div>`:""}</div>`).join("")}
+    ${o.note?`<div class="oi-note">📝 ${esc(o.note)}</div>`:""}</div>
+    <div style="display:flex;justify-content:space-between;font-weight:900"><span>Total${o.paymentStatus==="lunas"?" • "+esc(o.paymentMethod):""}</span><span>${rp(o.total)}</span></div>
+    <div class="order-actions">${actions}</div>
+  </article>`;
+}
+function renderApp(){
+  const u=currentUser();if(!u){renderCustomer();return}
+  document.body.classList.toggle("dark",!!S.settings.dark);
+  const tabs=[];
+  if(u.role==="admin"||u.role==="kasir")tabs.push(["kasir","🧾 Kasir"]);
+  if(u.role==="admin"||u.role==="chef")tabs.push(["dapur","👨‍🍳 Dapur"]);
+  if(u.role==="admin")tabs.push(["admin","🔐 Admin"]);
+  if(!tabs.some(t=>t[0]===page))page=tabs[0][0];
+  const sh=activeShift(),kitchenCount=S.orders.filter(o=>["baru","dimasak"].includes(o.status)).length;
+  const kasirCount=S.orders.filter(o=>o.status!=="batal"&&o.status!=="selesai"&&o.paymentStatus==="belum").length;
+  $("#app").innerHTML=`
+  <header class="topbar"><div class="wrap">
+    <div class="topbar-in">
+      <div class="brand"><div class="brand-logo">🧾</div><div><b>AI-Kasir — ${esc(S.settings.storeName)}</b><span>${esc(S.settings.tagline)} • <span id="sync-status">☁️ Sheet</span></span></div></div>
+      <div class="head-actions">
+        ${u.role!=="chef"?`<button class="btn ${sh?"btn-yellow":"btn-soft"} btn-sm" onclick="shiftModal()">${sh?"🕐 Shift: "+esc(u.name.split(" ")[0]):"🕐 Buka Shift"}</button>`:""}
+        <button class="icon-btn" title="Mode gelap/terang" onclick="toggleDark()">${S.settings.dark?"☀️":"🌙"}</button>
+        <div class="user-chip">${esc(u.name)} <span class="badge b-${u.role}">${roleLabel(u.role)}</span>
+        <button class="btn btn-red btn-sm" onclick="doLogout()">Keluar</button></div>
+      </div>
+    </div>
+    <nav class="tabbar"><button onclick="renderCustomer()">🍽️ Menu</button>${tabs.map(([id,label])=>`<button class="${page===id?"on":""}" onclick="goPage('${id}')">${label}${id==="dapur"&&kitchenCount?`<span class="dot">${kitchenCount}</span>`:""}${id==="kasir"&&kasirCount?`<span class="dot">${kasirCount}</span>`:""}</button>`).join("")}</nav>
+  </div></header>
+  <main class="wrap" id="page-root"></main>
+  <div class="footer-note">AI-Kasir • Data tersimpan di Google Sheet (Database AI-Kasir) via Apps Script • ${fmtDate(Date.now())}</div>`;
+  ({kasir:renderPOS,dapur:renderKitchen,admin:renderAdmin}[page]||renderPOS)();
+}
+/* ---------- Kasir: bayar, edit, struk, histori, selesai ---------- */
+function kasirActions(o){
+  const btns=[];
+  if(o.paymentStatus==="belum"&&o.status!=="batal")btns.push(`<button class="btn btn-green btn-sm" onclick="payOrderModal('${o.id}')">💵 Bayar</button>`);
+  if(o.status!=="selesai"&&o.status!=="batal")btns.push(`<button class="btn btn-yellow btn-sm" onclick="editOrderModal('${o.id}')">✏️ Edit Pesanan</button>`);
+  btns.push(`<button class="btn btn-soft btn-sm" onclick="showReceipt('${o.id}')">🧾 Cetak Struk</button>`);
+  if(["diantar","siap"].includes(o.status))btns.push(`<button class="btn btn-navy btn-sm" onclick="finishOrder('${o.id}')">✅ Pesanan Selesai</button>`);
+  if(isAdmin()&&o.status!=="batal"&&o.status!=="selesai")btns.push(`<button class="btn btn-red btn-sm" onclick="cancelOrder('${o.id}')">🚫 Batalkan</button>`);
+  return btns.join("");
+}
+function renderPOS(){
+  const today=todayOrders();
+  const aktif=S.orders.filter(o=>o.status!=="batal"&&o.status!=="selesai").slice().sort((a,b)=>a.createdAt-b.createdAt);
+  const belum=aktif.filter(o=>o.paymentStatus==="belum");
+  const lunasToday=today.filter(o=>o.paymentStatus==="lunas");
+  let body="";
+  if(kasirTab==="histori"){
+    const list=S.orders.filter(o=>o.paymentStatus==="lunas"&&o.status!=="batal"&&(!kasirHistQ||(o.no+" "+o.customer+" "+o.items.map(i=>i.name).join(" ")).toLowerCase().includes(kasirHistQ.toLowerCase())));
+    body=`<div class="toolbar"><div class="search-box" style="flex:1 1 220px"><input placeholder="Cari no / pelanggan / menu…" value="${esc(kasirHistQ)}" oninput="kasirHistQ=this.value;renderPOS()"/></div></div>
+    ${list.length?`<div class="order-grid">${list.slice(0,60).map(o=>orderCardHTML(o,kasirActions(o))).join("")}</div>`
+      :`<div class="card"><div class="empty"><span class="big">🗂️</span>Belum ada histori pembayaran.</div></div>`}`;
+  }else{
+    body=aktif.length?`<div class="order-grid">${aktif.map(o=>orderCardHTML(o,kasirActions(o))).join("")}</div>`
+      :`<div class="card"><div class="empty"><span class="big">🎉</span>Tidak ada pesanan aktif. Pesanan baru masuk dari halaman Menu.</div></div>`;
+  }
+  $("#page-root").innerHTML=`
+  <h2 class="sec-title" style="margin-top:2px">🧾 Kasir</h2>
+  <p class="sec-sub">Pesanan dibuat dari halaman <b>Menu</b>. Di sini kasir menerima pembayaran, mengedit pesanan, mencetak struk, dan menyelesaikan pesanan.</p>
+  <div class="kpi-grid">
+    <div class="kpi"><small>Pesanan Aktif</small><b>${aktif.length}</b><span>belum selesai</span></div>
+    <div class="kpi orange"><small>Belum Bayar</small><b>${belum.length}</b><span>${rp(belum.reduce((a,o)=>a+o.total,0))}</span></div>
+    <div class="kpi green"><small>Lunas Hari Ini</small><b>${rp(lunasToday.reduce((a,o)=>a+o.total,0))}</b><span>${lunasToday.length} transaksi</span></div>
+    <div class="kpi navy"><small>Sudah Diantar</small><b>${aktif.filter(o=>["diantar","siap"].includes(o.status)).length}</b><span>siap diselesaikan</span></div>
+  </div>
+  <div class="subtabbar">
+    <button class="${kasirTab==="pesanan"?"on":""}" onclick="kasirTab='pesanan';renderPOS()">🧾 Pesanan (${aktif.length})</button>
+    <button class="${kasirTab==="histori"?"on":""}" onclick="kasirTab='histori';renderPOS()">🗂️ Histori Pembayaran</button>
+  </div>
+  ${body}
+  <div style="text-align:center;margin-top:16px"><button class="btn btn-soft btn-sm" onclick="pullState(true)">🔄 Muat Ulang dari Sheet</button></div>`;
+}
+function finishOrder(id){
+  const o=S.orders.find(x=>x.id===id);if(!o)return;
+  if(o.paymentStatus==="belum"){toast("Pesanan belum bayar — terima pembayaran dulu di Kasir 💵","err");payOrderModal(id);return}
+  o.status="selesai";o.updatedAt=Date.now();
+  audit("Pesanan selesai",o.no+" • "+rp(o.total));
+  save();renderApp();toast(o.no+" selesai ✅");
+}
+/* ---------- Edit pesanan (Kasir) ---------- */
+function editOrderModal(id){
+  const o=S.orders.find(x=>x.id===id);if(!o)return;
+  window._editOrder=JSON.parse(JSON.stringify(o));
+  renderEditOrder();
+}
+function editOrderTotals(o){
+  const subtotal=o.items.reduce((a,i)=>a+i.price*i.qty,0);
+  const service=Math.round(subtotal*(S.settings.servicePct||0)/100);
+  const tax=Math.round(subtotal*(S.settings.taxPct||0)/100);
+  return {subtotal,service,tax,total:subtotal-(o.discount||0)+service+tax};
+}
+function renderEditOrder(){
+  const o=window._editOrder;if(!o)return;
+  const t=editOrderTotals(o);
+  openModal(`<div class="modal-head"><h3>✏️ Edit Pesanan ${esc(o.no)}</h3><button class="icon-btn" onclick="closeModal()">✕</button></div>
+  <div class="modal-body">
+    <div class="grid2">
+      <div class="field"><label>Nama Pelanggan</label><input id="eo-name" value="${esc(o.customer)}"/></div>
+      <div class="field"><label>Meja</label><select id="eo-table"><option value="">— Tanpa meja / bungkus —</option>
+        ${Array.from({length:S.settings.tableCount||12},(_,i)=>i+1).map(n=>`<option value="${n}" ${String(o.table)===String(n)?"selected":""}>Meja ${n}</option>`).join("")}</select></div>
+    </div>
+    <div class="field"><label>Tipe</label><select id="eo-type">${["Dine In","Take Away","Delivery"].map(x=>`<option ${o.type===x?"selected":""}>${x}</option>`).join("")}</select></div>
+    <div style="display:grid;gap:9px;margin:12px 0">${o.items.map((it,idx)=>`<div class="cart-item">
+      <div class="cart-item-top"><b>${esc(it.name)}</b><b>${rp(it.price*it.qty)}</b></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:7px">
+        <span style="color:var(--muted);font-weight:800;font-size:12.5px">${rp(it.price)} / porsi</span>
+        <span class="qty-ctrl"><button onclick="editOrderQty(${idx},-1)">−</button><b>${it.qty}</b><button onclick="editOrderQty(${idx},1)">+</button></span>
+      </div>
+      <input class="note" placeholder="Catatan item…" value="${esc(it.note||"")}" oninput="window._editOrder.items[${idx}].note=this.value"/>
+    </div>`).join("")||'<div class="empty">Tidak ada item. Tambahkan menu di bawah.</div>'}</div>
+    <div class="field"><label>Tambah Menu</label>
+      <div style="display:flex;gap:7px"><select id="eo-add" style="flex:1">${S.menu.filter(m=>m.available).map(m=>`<option value="${m.id}">${esc(m.name)} — ${rp(m.price)}</option>`).join("")}</select>
+      <button class="btn btn-orange" onclick="editOrderAdd()">+ Tambah</button></div></div>
+    <div class="field"><label>Catatan Pesanan</label><input id="eo-note" value="${esc(o.note||"")}" placeholder="cth: ulang tahun"/></div>
+    <div class="totals">
+      <div class="row"><span>Subtotal</span><span>${rp(t.subtotal)}</span></div>
+      ${o.discount?`<div class="row"><span>Diskon</span><span class="down">−${rp(o.discount)}</span></div>`:""}
+      ${t.service?`<div class="row"><span>Service</span><span>${rp(t.service)}</span></div>`:""}
+      ${t.tax?`<div class="row"><span>Pajak</span><span>${rp(t.tax)}</span></div>`:""}
+      <div class="row grand"><span>Total Baru</span><span>${rp(t.total)}</span></div>
+    </div>
+    <button class="btn btn-green btn-block" style="margin-top:14px" onclick="saveEditOrder()">💾 Simpan Perubahan</button>
+  </div>`,true);
+}
+function editOrderQty(idx,delta){
+  const o=window._editOrder,it=o.items[idx];if(!it)return;
+  it.qty+=delta;if(it.qty<=0)o.items.splice(idx,1);
+  renderEditOrder();
+}
+function editOrderAdd(){
+  const m=S.menu.find(x=>x.id===$("#eo-add").value);if(!m)return;
+  const ex=window._editOrder.items.find(i=>i.menuId===m.id);
+  if(ex)ex.qty++;else window._editOrder.items.push({menuId:m.id,name:m.name,category:m.category,price:m.price,cost:m.cost||0,qty:1,note:""});
+  renderEditOrder();
+}
+function saveEditOrder(){
+  const draft=window._editOrder;if(!draft)return;
+  const o=S.orders.find(x=>x.id===draft.id);if(!o)return;
+  if(!draft.items.length){toast("Pesanan harus punya minimal 1 item","err");return}
+  const oldQty={},newQty={};
+  o.items.forEach(i=>oldQty[i.menuId]=(oldQty[i.menuId]||0)+i.qty);
+  draft.items.forEach(i=>newQty[i.menuId]=(newQty[i.menuId]||0)+i.qty);
+  [...new Set([...Object.keys(oldQty),...Object.keys(newQty)])].forEach(mid=>{
+    const m=S.menu.find(x=>x.id===mid);
+    if(m&&m.stock!==null)m.stock=Math.max(0,m.stock+(oldQty[mid]||0)-(newQty[mid]||0));
+  });
+  const t=editOrderTotals(draft);
+  o.customer=$("#eo-name").value.trim()||o.customer;
+  o.table=$("#eo-table").value;o.type=$("#eo-type").value;o.note=$("#eo-note").value.trim();
+  o.items=draft.items;o.subtotal=t.subtotal;o.service=t.service;o.tax=t.tax;o.total=t.total;
+  o.updatedAt=Date.now();
+  audit("Edit pesanan",o.no+" • total baru "+rp(o.total));
+  save();closeModal();renderApp();toast("Pesanan "+o.no+" diperbarui ✏️");
+}
+/* ---------- Dapur: hanya Mulai Masak & Sudah Diantar ---------- */
+function kitchenActions(o){
+  if(o.status==="baru")return `<button class="btn btn-orange btn-sm" onclick="setOrderStatus('${o.id}','dimasak')">🍳 Mulai Masak</button>`;
+  if(o.status==="dimasak")return `<button class="btn btn-green btn-sm" onclick="setOrderStatus('${o.id}','diantar')">🛎️ Sudah Diantar</button>`;
+  return "";
+}
+function renderKitchen(){
+  const act=S.orders.filter(o=>["baru","dimasak"].includes(o.status)).slice().sort((a,b)=>a.createdAt-b.createdAt);
+  const doneToday=todayOrders().filter(o=>["diantar","siap","selesai"].includes(o.status));
+  $("#page-root").innerHTML=`
+  <h2 class="sec-title" style="margin-top:2px">👨‍🍳 Dapur</h2>
+  <p class="sec-sub">Antrian dari halaman Menu. Dapur hanya menekan <b>Mulai Masak</b>, lalu <b>Sudah Diantar</b>. Pembayaran dan penyelesaian pesanan dilakukan di Kasir.</p>
+  <div class="kpi-grid">
+    <div class="kpi"><small>Baru Masuk</small><b>${act.filter(o=>o.status==="baru").length}</b><span>menunggu dimasak</span></div>
+    <div class="kpi orange"><small>Sedang Dimasak</small><b>${act.filter(o=>o.status==="dimasak").length}</b><span>di dapur</span></div>
+    <div class="kpi green"><small>Sudah Diantar Hari Ini</small><b>${doneToday.length}</b><span>${doneToday.reduce((a,o)=>a+o.items.reduce((x,i)=>x+i.qty,0),0)} porsi</span></div>
+  </div>
+  ${act.length?`<div class="order-grid">${act.map(o=>orderCardHTML(o,kitchenActions(o))).join("")}</div>`
+    :`<div class="card"><div class="empty"><span class="big">🎉</span>Tidak ada antrian. Dapur bersih!</div></div>`}
+  <div style="text-align:center;margin-top:16px"><button class="btn btn-soft btn-sm" onclick="pullState(true)">🔄 Muat Ulang Antrian</button></div>`;
+}
+function setOrderStatus(id,status){
+  const o=S.orders.find(x=>x.id===id);if(!o)return;
+  if(!["dimasak","diantar"].includes(status)){toast("Status itu hanya bisa diubah di Kasir","err");return}
+  o.status=status;o.updatedAt=Date.now();
+  audit("Status dapur",o.no+" → "+STATUS_LABEL[status]);
+  save();if(status==="diantar")beep();renderApp();
+  toast(o.no+" → "+STATUS_LABEL[status]);
+}
+/* ---------- Customer: pop-up pilih meja ---------- */
+function custCheckoutModal(){
+  const t=custTotals();if(!t.count)return;
+  openModal(`<div class="modal-head"><h3>🛒 Pesanan Kamu</h3><button class="icon-btn" onclick="closeModal()">✕</button></div>
+  <div class="modal-body">
+    <div style="display:grid;gap:10px;margin-bottom:14px">${custCart.items.map(it=>`<div class="cart-item">
+      <div class="cart-item-top"><b>${esc(it.name)}</b><b>${rp(it.price*it.qty)}</b></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:7px">
+        <span class="unit" style="color:var(--muted);font-weight:800;font-size:12.5px">${rp(it.price)} / porsi</span>
+        <span class="cust-stepper"><button onclick="custAddModal('${it.menuId}',-1)">−</button><b>${it.qty}</b><button onclick="custAddModal('${it.menuId}',1)">+</button></span>
+      </div>
+      <input class="note" placeholder="Catatan: pedas / tidak pedas / tanpa bawang…" value="${esc(it.note)}" oninput="custNote('${it.menuId}',this.value)"/>
+    </div>`).join("")}</div>
+    <div class="grid2">
+      <div class="field"><label>Nama Kamu *</label><input id="cc-name" value="${esc(custCart.customer)}" placeholder="cth: Sari" oninput="custField('customer',this.value)"/></div>
+      <div class="field"><label>No. Meja</label>
+        <button type="button" class="table-pick-btn" onclick="tablePickerModal()">🪑 ${custCart.table?"Meja "+esc(custCart.table)+" — ketuk untuk ganti":"Pilih Meja"}</button></div>
+    </div>
+    <div class="field"><label>Makan di sini atau bungkus?</label>
+      <div class="pay-grid" style="grid-template-columns:1fr 1fr;margin:0">
+        <button class="${custCart.type==="Dine In"?"on":""}" onclick="custField('type','Dine In');custCheckoutModal()">🍽️ Makan di Sini</button>
+        <button class="${custCart.type==="Take Away"?"on":""}" onclick="custField('type','Take Away');custCheckoutModal()">🥡 Bungkus</button>
+      </div></div>
+    <div class="totals">
+      <div class="row"><span>Subtotal</span><span>${rp(t.subtotal)}</span></div>
+      ${t.service?`<div class="row"><span>Service</span><span>${rp(t.service)}</span></div>`:""}
+      ${t.tax?`<div class="row"><span>Pajak</span><span>${rp(t.tax)}</span></div>`:""}
+      <div class="row grand"><span>Total Bayar di Kasir</span><span>${rp(t.total)}</span></div>
+    </div>
+    <button class="btn btn-orange btn-block" style="margin-top:14px;font-size:16px;padding:15px" onclick="custSubmit()">✅ Kirim Pesanan ke Dapur</button>
+    <p class="sec-sub" style="text-align:center;margin:10px 0 0">Pesanan langsung masuk antrian dapur. Bayar di kasir sambil sebut nomor pesananmu.</p>
+  </div>`);
+}
+function tablePickerModal(){
+  const count=S.settings.tableCount||12;
+  openModal(`<div class="modal-head"><h3>🪑 Pilih Meja Kamu</h3><button class="icon-btn" onclick="custCheckoutModal()">✕</button></div>
+  <div class="modal-body">
+    <p class="sec-sub" style="margin-top:0;text-align:center">Ketuk meja tempat kamu duduk</p>
+    <div class="table-pick-grid">${Array.from({length:count},(_,i)=>i+1).map(n=>`
+      <button type="button" class="table-pick ${String(custCart.table)===String(n)?"sel":""}" style="animation-delay:${(n-1)*45}ms" onclick="pickTable(${n})" aria-label="Meja ${n}">
+        <span class="chair c-top"></span><span class="chair c-bottom"></span><span class="chair c-left"></span><span class="chair c-right"></span>
+        <span class="tabletop">${n}</span>
+        ${String(custCart.table)===String(n)?'<span class="table-check">✓</span>':""}
+      </button>`).join("")}</div>
+    <button class="btn btn-soft btn-block" style="margin-top:16px" onclick="pickTable('')">🥡 Tanpa Meja (Bungkus)</button>
+  </div>`);
+}
+function pickTable(n){
+  custCart.table=n===""?"":String(n);
+  if(n==="")custCart.type="Take Away";
+  saveCustCart();custCheckoutModal();
+  if(n!=="")toast("Meja "+n+" dipilih 🪑");
+}
+/* ---------- Customer: back-sync, tanpa waktu tunggu ---------- */
+const PENDING_KEY="aiKasir.pendingOrders";
+function loadPending(){try{return JSON.parse(localStorage.getItem(PENDING_KEY)||"[]")}catch(e){return[]}}
+function savePending(q){try{localStorage.setItem(PENDING_KEY,JSON.stringify(q))}catch(e){}}
+function custSubmit(){
+  const t=custTotals();if(!t.count)return;
+  const name=(custCart.customer||"").trim();
+  if(!name){toast("Isi nama kamu dulu ya 🙏","err");const el=document.getElementById("cc-name");if(el)el.focus();return}
+  const now=Date.now(),tempId="pending-"+uid();
+  const order={id:tempId,no:"…",createdAt:now,updatedAt:now,customer:name,
+    table:(custCart.table||"").trim(),type:custCart.type,
+    items:JSON.parse(JSON.stringify(custCart.items)),subtotal:t.subtotal,discount:0,tax:t.tax,service:t.service,total:t.total,
+    paymentMethod:"Tunai",paid:0,change:0,paymentStatus:"belum",status:"baru",
+    cashierId:"",cashierName:"Pesan Sendiri",note:"",source:"customer",shiftId:"",pending:true};
+  S.orders.unshift(order);
+  order.items.forEach(it=>{const m=S.menu.find(x=>x.id===it.menuId);if(m&&m.stock!==null)m.stock=Math.max(0,m.stock-it.qty)});
+  const q=loadPending();
+  q.push({tempId,customer:name,table:order.table,type:order.type,
+    items:order.items.map(i=>({menuId:i.menuId,qty:i.qty,note:i.note})),at:now});
+  savePending(q);
+  custCart=blankCust();saveCustCart();saveLocal();
+  try{localStorage.setItem("aiKasir.lastOrder",tempId)}catch(e){}
+  closeModal();beep();renderCustSuccess(tempId);
+  flushPending();
+}
+let flushingPending=false;
+async function flushPending(){
+  if(flushingPending||!API_URL)return;
+  const q=loadPending();if(!q.length)return;
+  flushingPending=true;
+  try{
+    while(q.length){
+      const job=q[0];
+      const data=await apiCall({action:"placeOrder",customer:job.customer,table:job.table,type:job.type,items:job.items});
+      const server=data.order;
+      const idx=S.orders.findIndex(o=>o.id===job.tempId);
+      if(idx>=0)S.orders[idx]=server;else S.orders.unshift(server);
+      try{if(localStorage.getItem("aiKasir.lastOrder")===job.tempId)localStorage.setItem("aiKasir.lastOrder",server.id)}catch(e){}
+      q.shift();savePending(q);saveLocal();
+      if(document.querySelector(".success-card"))renderCustSuccess(server.id);
+    }
+    bootstrapSync();
+  }catch(e){/* tetap di antrean, dicoba lagi otomatis */}
+  finally{flushingPending=false}
+}
+async function renderCustSuccess(id){
+  const o=S.orders.find(x=>x.id===id);
+  if(o&&o.pending){
+    $("#app").innerHTML=`<div class="success-wrap">
+      <button class="lock-btn" title="Login staf" onclick="staffEntry()">🔒</button>
+      <div class="success-card">
+        <div class="big-check">✓</div>
+        <h2 style="font-size:24px;font-weight:900">Pesanan Terkirim!</h2>
+        <p style="font-weight:800;color:var(--muted);margin:6px 0 2px">Nomor pesanan kamu</p>
+        <div class="order-no">…</div>
+        <p style="font-weight:900;font-size:16px;margin:10px 0 2px">Pesanan diterima, menunggu dimasak 👨‍🍳</p>
+        <p style="font-weight:700;color:var(--muted);margin:0">${esc(o.customer)}${o.table?" • Meja "+esc(o.table):""} • ${esc(o.type)}<br/>
+        ${esc(o.items.map(i=>i.qty+"× "+i.name).join(", "))}</p>
+        <div class="totals" style="margin-top:16px;text-align:left">
+          <div class="row grand"><span>Total bayar di kasir</span><span>${rp(o.total)}</span></div>
+        </div>
+        <p class="sec-sub" style="margin:12px 0 0">Nomor pesanan muncul otomatis di sini sebentar lagi. Sebut nama &amp; nomor meja kamu di kasir.</p>
+        <div style="display:grid;gap:8px;margin-top:18px">
+          <button class="btn btn-orange btn-block" onclick="renderCustomer()">🍽️ Pesan Lagi / Lihat Menu</button>
+        </div>
+      </div></div>`;
+    flushPending();
+    return;
+  }
+  renderCustSuccessLocal(id);
+  if(!API_URL)return;
+  try{
+    const data=await apiGet({action:"orderStatus",id});
+    const idx=S.orders.findIndex(x=>x.id===id);
+    if(idx>=0)S.orders[idx]=data.order;else S.orders.unshift(data.order);
+    saveLocal();renderCustSuccessLocal(id);
+  }catch(e){}
+}
+setInterval(flushPending,15000);
+window.addEventListener("online",flushPending);
+setTimeout(flushPending,1200);
 
 /* ---------- Mulai ---------- */
 load();
