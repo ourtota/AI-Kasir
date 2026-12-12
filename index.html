@@ -350,7 +350,7 @@ body.dark .success-card .order-no{color:var(--yellow)}
 .table-pick.sel .chair{background:#173A6B}
 .table-check{position:absolute;z-index:3;top:4px;right:8px;width:26px;height:26px;border-radius:999px;background:var(--green);color:#fff;font-weight:900;display:grid;place-items:center;box-shadow:0 6px 14px rgba(22,163,74,.45);animation:checkPop .35s both}
 .order-card.s-diantar{border-top-color:var(--green2)}
-.topbar{z-index:70;box-shadow:0 10px 26px rgba(15,42,78,.14)}.tabbar button{padding:11px 8px}</style>
+.table-pick.busy{cursor:not-allowed}.table-pick.busy .tabletop{background:#FEE2E2;border-color:#EF4444;color:#991B1B;box-shadow:none;font-size:20px}.table-pick.busy .chair{background:#EF4444}.table-pick:not(.busy):not(.sel) .tabletop{border-color:#22C55E;background:#F0FDF4}.table-busy-label{display:block;margin-top:6px;font-size:11px;font-weight:900;color:#B91C1C}.topbar{z-index:70;box-shadow:0 10px 26px rgba(15,42,78,.14)}.tabbar button{padding:11px 8px}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -765,7 +765,7 @@ function receiptHTML(o){
     <div class="rrow"><span>No</span><b>${esc(o.no)}</b></div>
     <div class="rrow"><span>Waktu</span><span>${fmtDT(o.createdAt)}</span></div>
     <div class="rrow"><span>Kasir</span><span>${esc(o.cashierName)}</span></div>
-    <div class="rrow"><span>Pelanggan</span><span>${esc(o.customer)}${o.table?" • Meja "+esc(o.table):""}</span></div>
+    <div class="rrow"><span>Pemesan</span><span>${esc(o.customer)}${o.table?" • Meja "+esc(o.table):""}</span></div>
     <div class="rrow"><span>Tipe</span><span>${esc(o.type)}</span></div><hr/>
     ${o.items.map(it=>`<div>${esc(it.name)}${it.note?`<br/><small>↳ ${esc(it.note)}</small>`:""}</div><div class="rrow"><span>&nbsp;&nbsp;${it.qty} × ${rp(it.price)}</span><span>${rp(it.qty*it.price)}</span></div>`).join("")}<hr/>
     <div class="rrow"><span>Subtotal</span><span>${rp(o.subtotal)}</span></div>
@@ -795,7 +795,7 @@ function printReceipt(){
 }
 function copyReceipt(){
   const o=window._receiptOrder,st=S.settings;
-  const txt=[st.storeName,"No: "+o.no,fmtDT(o.createdAt),"Pelanggan: "+o.customer+(o.table?" (Meja "+o.table+")":""),"—",
+  const txt=[st.storeName,"No: "+o.no,fmtDT(o.createdAt),"Pemesan: "+o.customer+(o.table?" (Meja "+o.table+")":""),"—",
     ...o.items.map(i=>`${i.qty}× ${i.name} = ${rp(i.qty*i.price)}`),"—","TOTAL: "+rp(o.total),
     o.paymentMethod+(o.paymentStatus==="belum"?" (BELUM BAYAR)":": "+rp(o.paid)),
     o.change?"Kembalian: "+rp(o.change):"",st.receiptFooter].filter(Boolean).join("\n");
@@ -1806,7 +1806,7 @@ const STATUS_LABEL={baru:"Baru",dimasak:"Dimasak",siap:"Siap Diantar",diantar:"S
 function activeOrders(){return S.orders.filter(o=>["baru","dimasak","siap","diantar"].includes(o.status))}
 function orderCardHTML(o,actions){
   return `<article class="order-card s-${o.status}">
-    <div class="order-head"><div><b>${esc(o.no)}</b>${o.source==="customer"?' <span class="badge b-accent">📱 Pesan Sendiri</span>':""}
+    <div class="order-head"><div><b>${esc(o.no)}</b>${o.source==="customer"?' <span class="badge b-accent">📱 Pesan Sendiri</span>':o.source==="staff"?' <span class="badge b-accent">👤 Pegawai</span>':""}
       <div class="order-meta">${esc(o.customer)}${o.table?" • 🪑 Meja "+esc(o.table):""} • ${esc(o.type)}<br/>${fmtDT(o.createdAt)} • ${elapsedHTML(o)}</div></div>
       <div style="text-align:right"><span class="badge b-${o.status==="diantar"?"siap":o.status}">${STATUS_LABEL[o.status]||o.status}</span><br/><span class="badge b-${o.paymentStatus}" style="margin-top:4px">${o.paymentStatus==="lunas"?"Lunas":"Belum Bayar"}</span></div></div>
     <div class="order-items">${o.items.map(it=>`<div><div class="oi"><span><b>${it.qty}×</b> ${esc(it.name)}</span><span>${rp(it.qty*it.price)}</span></div>${it.note?`<div class="oi-note">↳ ${esc(it.note)}</div>`:""}</div>`).join("")}
@@ -2291,6 +2291,154 @@ function renderAdmin(){
   <nav class="subtabbar">${tabs.map(([id,label])=>`<button class="${adminTab===id?"on":""}" onclick="adminTab='${id}';renderAdmin()">${label}</button>`).join("")}</nav>
   <div id="admin-root"></div>`;
   ({dashboard:renderDashboard,menu:renderMenuAdmin,pengguna:renderUsers,kehadiran:renderAttendance,pengaturan:renderSettings,laporan:renderReports}[adminTab]||renderDashboard)();
+}
+
+/* ============================================================
+   v6 — Nama pegawai + meja live terkunci (13 Des 2026)
+   ============================================================ */
+function occupiedTablesLocal(){
+  const set=new Set(window._occupied||[]);
+  (S.orders||[]).forEach(o=>{
+    if(o.table&&o.type!=="Take Away"&&!["selesai","batal"].includes(o.status))set.add(String(o.table));
+  });
+  return set;
+}
+async function refreshOccupied(){
+  try{
+    const data=await apiGet({action:"bootstrap"});
+    window._occupied=data.occupiedTables||[];
+    if(Array.isArray(data.menu)&&data.menu.length)S.menu=data.menu;
+  }catch(e){/* pakai data lokal */}
+  return occupiedTablesLocal();
+}
+function tablePickerHTML(occupied){
+  const count=S.settings.tableCount||12;
+  return `<div class="modal-head"><h3>🪑 Pilih Meja Kamu</h3><button class="icon-btn" onclick="custCheckoutModal()">✕</button></div>
+  <div class="modal-body">
+    <p class="sec-sub" style="margin-top:0;text-align:center">Ketuk meja kosong tempat kamu duduk.</p>
+    <div style="display:flex;gap:10px;justify-content:center;margin:0 0 14px;font-weight:900;font-size:13px">
+      <span style="background:#DCFCE7;color:#166534;border:2px solid #22C55E;border-radius:999px;padding:5px 12px">🟢 Kosong — bisa dipilih</span>
+      <span style="background:#FEE2E2;color:#991B1B;border:2px solid #EF4444;border-radius:999px;padding:5px 12px">🔒 Terisi — tidak bisa dipilih</span>
+    </div>
+    <div class="table-pick-grid">${Array.from({length:count},(_,i)=>i+1).map(n=>{
+      const busy=occupied.has(String(n))&&String(custCart.table)!==String(n);
+      return `<button type="button" ${busy?"disabled":""} class="table-pick ${String(custCart.table)===String(n)?"sel":""} ${busy?"busy":""}" style="animation-delay:${(n-1)*45}ms" onclick="pickTable(${n})" aria-label="Meja ${n}${busy?" terisi":""}">
+        <span class="chair c-top"></span><span class="chair c-bottom"></span><span class="chair c-left"></span><span class="chair c-right"></span>
+        <span class="tabletop">${busy?"🔒":n}</span>
+        ${busy?`<span class="table-busy-label">Meja ${n} Terisi</span>`:""}
+        ${String(custCart.table)===String(n)?'<span class="table-check">✓</span>':""}
+      </button>`}).join("")}</div>
+    <button class="btn btn-soft btn-block" style="margin-top:16px" onclick="pickTable('')">🥡 Tanpa Meja (Bungkus)</button>
+  </div>`;
+}
+async function tablePickerModal(){
+  openModal(tablePickerHTML(occupiedTablesLocal()));
+  const occupied=await refreshOccupied();
+  if(document.querySelector(".table-pick-grid"))openModal(tablePickerHTML(occupied));
+}
+function pickTable(n){
+  if(n!==""&&occupiedTablesLocal().has(String(n))&&String(custCart.table)!==String(n)){
+    toast("Meja "+n+" sedang terisi, pilih meja lain 🔒","err");return;
+  }
+  custCart.table=n===""?"":String(n);
+  if(n==="")custCart.type="Take Away";
+  saveCustCart();custCheckoutModal();
+  if(n!=="")toast("Meja "+n+" dipilih 🪑");
+}
+function custCheckoutModal(){
+  const t=custTotals();if(!t.count)return;
+  const u=currentUser();
+  openModal(`<div class="modal-head"><h3>🛒 Pesanan ${u?"Pegawai":"Kamu"}</h3><button class="icon-btn" onclick="closeModal()">✕</button></div>
+  <div class="modal-body">
+    <div style="display:grid;gap:10px;margin-bottom:14px">${custCart.items.map(it=>`<div class="cart-item">
+      <div class="cart-item-top"><b>${esc(it.name)}</b><b>${rp(it.price*it.qty)}</b></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:7px">
+        <span class="unit" style="color:var(--muted);font-weight:800;font-size:12.5px">${rp(it.price)} / porsi</span>
+        <span class="cust-stepper"><button onclick="custAddModal('${it.menuId}',-1)">−</button><b>${it.qty}</b><button onclick="custAddModal('${it.menuId}',1)">+</button></span>
+      </div>
+      <input class="note" placeholder="Catatan: pedas / tidak pedas / tanpa bawang…" value="${esc(it.note)}" oninput="custNote('${it.menuId}',this.value)"/>
+    </div>`).join("")}</div>
+    <div class="grid2">
+      <div class="field"><label>${u?"Nama Pegawai":"Nama Kamu *"}</label>
+        <input id="cc-name" value="${esc(u?u.name:custCart.customer)}" ${u?"readonly":""} placeholder="cth: Sari" oninput="custField('customer',this.value)"/></div>
+      <div class="field"><label>No. Meja</label>
+        <button type="button" class="table-pick-btn" onclick="tablePickerModal()">🪑 ${custCart.table?"Meja "+esc(custCart.table)+" — ketuk untuk ganti":"Pilih Meja"}</button></div>
+    </div>
+    <div class="field"><label>Makan di sini atau bungkus?</label>
+      <div class="pay-grid" style="grid-template-columns:1fr 1fr;margin:0">
+        <button class="${custCart.type==="Dine In"?"on":""}" onclick="custField('type','Dine In');custCheckoutModal()">🍽️ Makan di Sini</button>
+        <button class="${custCart.type==="Take Away"?"on":""}" onclick="custField('type','Take Away');custCheckoutModal()">🥡 Bungkus</button>
+      </div></div>
+    <div class="totals">
+      <div class="row"><span>Subtotal</span><span>${rp(t.subtotal)}</span></div>
+      ${t.service?`<div class="row"><span>Service</span><span>${rp(t.service)}</span></div>`:""}
+      ${t.tax?`<div class="row"><span>Pajak</span><span>${rp(t.tax)}</span></div>`:""}
+      <div class="row grand"><span>Total Bayar di Kasir</span><span>${rp(t.total)}</span></div>
+    </div>
+    <button class="btn btn-orange btn-block" style="margin-top:14px;font-size:16px;padding:15px" onclick="custSubmit()">✅ Kirim Pesanan ke Dapur</button>
+    <p class="sec-sub" style="text-align:center;margin:10px 0 0">Pesanan langsung masuk antrian dapur. Bayar di kasir sambil sebut nomor pesananmu.</p>
+  </div>`);
+}
+function custSubmit(){
+  const t=custTotals();if(!t.count)return;
+  const u=currentUser();
+  const name=u?u.name:(custCart.customer||"").trim();
+  if(!name){toast("Isi nama kamu dulu ya 🙏","err");const el=document.getElementById("cc-name");if(el)el.focus();return}
+  if(custCart.type==="Dine In"&&custCart.table&&occupiedTablesLocal().has(String(custCart.table))){
+    toast("Meja "+custCart.table+" sedang terisi, pilih meja lain 🔒","err");tablePickerModal();return;
+  }
+  const now=Date.now(),tempId="pending-"+uid();
+  const order={id:tempId,no:"…",createdAt:now,updatedAt:now,customer:name,
+    table:(custCart.table||"").trim(),type:custCart.type,
+    items:JSON.parse(JSON.stringify(custCart.items)),subtotal:t.subtotal,discount:0,tax:t.tax,service:t.service,total:t.total,
+    paymentMethod:"Tunai",paid:0,change:0,paymentStatus:"belum",status:"baru",
+    cashierId:u?u.id:"",cashierName:u?u.name:"Pesan Sendiri",note:"",
+    source:u?"staff":"customer",shiftId:"",pending:true};
+  S.orders.unshift(order);
+  order.items.forEach(it=>{const m=S.menu.find(x=>x.id===it.menuId);if(m&&m.stock!==null)m.stock=Math.max(0,m.stock-it.qty)});
+  const q=loadPending();
+  q.push({tempId,customer:name,table:order.table,type:order.type,source:order.source,
+    staffName:u?u.name:"",items:order.items.map(i=>({menuId:i.menuId,qty:i.qty,note:i.note})),at:now});
+  savePending(q);
+  custCart=blankCust();saveCustCart();saveLocal();
+  try{localStorage.setItem("aiKasir.lastOrder",tempId)}catch(e){}
+  closeModal();beep();
+  if(u){toast("Pesanan terkirim ke dapur 👨‍🍳");page=u.role==="chef"?"dapur":"kasir";renderApp()}
+  else renderCustSuccess(tempId);
+  flushPending();
+}
+async function flushPending(){
+  if(flushingPending||!API_URL)return;
+  const q=loadPending();if(!q.length)return;
+  flushingPending=true;
+  try{
+    while(q.length){
+      const job=q[0];
+      let data;
+      try{
+        data=await apiCall({action:"placeOrder",customer:job.customer,table:job.table,type:job.type,
+          source:job.source||"customer",staffName:job.staffName||"",items:job.items});
+      }catch(e){
+        if(/terisi/i.test(e.message)){
+          q.shift();savePending(q);
+          S.orders=S.orders.filter(o=>o.id!==job.tempId);saveLocal();
+          toast("Maaf, "+e.message,"err");
+          if(currentUser())renderApp();else renderCustomer();
+          continue;
+        }
+        throw e;
+      }
+      const server=data.order;
+      const idx=S.orders.findIndex(o=>o.id===job.tempId);
+      if(idx>=0)S.orders[idx]=server;else S.orders.unshift(server);
+      try{if(localStorage.getItem("aiKasir.lastOrder")===job.tempId)localStorage.setItem("aiKasir.lastOrder",server.id)}catch(e){}
+      q.shift();savePending(q);saveLocal();
+      if(document.querySelector(".success-card"))renderCustSuccess(server.id);
+      else if(currentUser())renderApp();
+    }
+    bootstrapSync();
+  }catch(e){/* tetap di antrean, dicoba lagi otomatis */}
+  finally{flushingPending=false}
 }
 
 /* ---------- Mulai ---------- */
