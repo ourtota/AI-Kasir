@@ -511,7 +511,7 @@ function shiftModal(){
     <div class="modal-body">
       <div class="totals" style="border:0;padding:0">
         <div class="row"><span>Mulai shift</span><b>${fmtDT(sh.openedAt)}</b></div>
-        <div class="row"><span>Transaksi shift ini</span><b>${mine.length} struk</b></div>
+        <div class="row"><span>Transaksi kas ini</span><b>${mine.length} struk</b></div>
         <div class="row"><span>Penjualan tunai</span><b>${rp(cashSales)}</b></div>
         <div class="row"><span>Penjualan non-tunai</span><b>${rp(nonCash)}</b></div>
         <div class="row"><span>Kas awal</span><b>${rp(sh.openingCash)}</b></div>
@@ -1177,7 +1177,7 @@ function renderUsers(){
     <div class="perm-card"><span class="badge b-kasir">Kasir</span><ul><li>Buat pesanan &amp; terima pembayaran</li><li>Draft, peta meja, struk, shift</li><li>Lihat riwayat &amp; antrian dapur</li><li>❌ Tidak bisa edit menu/pengaturan</li></ul></div>
     <div class="perm-card"><span class="badge b-chef">Chef</span><ul><li>Layar dapur &amp; antrian pesanan</li><li>Ubah status masak</li><li>❌ Tidak bisa transaksi/edit menu</li></ul></div>
   </div>
-  <div class="toolbar"><button class="btn btn-green" onclick="userForm()">➕ Tambah Pengguna</button></div>
+  <div class="toolbar"><button class="btn btn-green" onclick="userForm()">➕ Tambah Member</button></div>
   <div class="tbl-wrap"><table><thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Status</th><th>Dibuat</th><th>Aksi</th></tr></thead>
   <tbody>${S.users.map(u=>`<tr>
     <td><b>${esc(u.name)}</b>${currentUser()&&u.id===currentUser().id?' <span class="badge b-accent">Kamu</span>':""}</td>
@@ -1192,7 +1192,7 @@ function userForm(id){
   const u=id?S.users.find(x=>x.id===id):{name:"",username:"",role:"kasir",active:true};
   if(id&&!u)return;
   window._editUserId=id||null;
-  openModal(`<div class="modal-head"><h3>${id?"✏️ Edit Pengguna":"➕ Tambah Pengguna"}</h3><button class="icon-btn" onclick="closeModal()">✕</button></div>
+  openModal(`<div class="modal-head"><h3>${id?"✏️ Edit Member":"➕ Tambah Member"}</h3><button class="icon-btn" onclick="closeModal()">✕</button></div>
   <div class="modal-body">
     <div class="field"><label>Nama Lengkap *</label><input id="uf-name" value="${esc(u.name)}" placeholder="cth: Sari (Kasir Pagi)"/></div>
     <div class="grid2">
@@ -1206,7 +1206,7 @@ function userForm(id){
     <div class="field"><label>Status Akun</label><select id="uf-active">
       <option value="1" ${u.active?"selected":""}>Aktif (bisa login)</option>
       <option value="0" ${!u.active?"selected":""}>Nonaktif (tidak bisa login)</option></select></div>
-    <button class="btn btn-green btn-block" onclick="saveUser()">💾 Simpan Pengguna</button>
+    <button class="btn btn-green btn-block" onclick="saveUser()">💾 Simpan Member</button>
   </div>`);
 }
 function saveUser(){
@@ -1229,13 +1229,13 @@ function saveUser(){
     S.users.push({id:uid(),name,username,role,salt,passHash:hashPw(pass,salt),active,createdAt:Date.now()});
     audit("Tambah pengguna",name+" ("+username+", "+roleLabel(role)+")");
   }
-  save();closeModal();renderApp();toast("Pengguna tersimpan 👥");
+  save();closeModal();renderApp();toast("Member tersimpan 👥");
 }
 function deleteUser(id){
   const u=S.users.find(x=>x.id===id);if(!u)return;
   if(currentUser()&&u.id===currentUser().id){toast("Tidak bisa menghapus akun sendiri","err");return}
   if(u.role==="admin"&&S.users.filter(x=>x.role==="admin"&&x.active).length===1){toast("Tidak bisa menghapus satu-satunya Admin aktif","err");return}
-  confirmModal("Hapus pengguna?",`Akun <b>${esc(u.name)}</b> (${esc(u.username)}, ${roleLabel(u.role)}) akan dihapus dan tidak bisa login lagi.`,"Ya, Hapus Pengguna",()=>{
+  confirmModal("Hapus member?",`Akun <b>${esc(u.name)}</b> (${esc(u.username)}, ${roleLabel(u.role)}) akan dihapus dan tidak bisa login lagi.`,"Ya, Hapus Member",()=>{
     S.users=S.users.filter(x=>x.id!==id);audit("Hapus pengguna",u.name+" ("+u.username+")");save();renderUsers();toast("Pengguna dihapus 🗑️");
   });
 }
@@ -1830,7 +1830,7 @@ function renderApp(){
     <div class="topbar-in">
       <div class="brand"><div class="brand-logo">🧾</div><div><b>AI-Kasir — ${esc(S.settings.storeName)}</b><span>${esc(S.settings.tagline)} • <span id="sync-status">☁️ Sheet</span></span></div></div>
       <div class="head-actions">
-        ${u.role!=="chef"?`<button class="btn ${sh?"btn-yellow":"btn-soft"} btn-sm" onclick="shiftModal()">${sh?"🕐 Shift: "+esc(u.name.split(" ")[0]):"🕐 Buka Shift"}</button>`:""}
+        ${attendanceButtonHTML()}${u.role!=="chef"?`<button class="btn ${sh?"btn-yellow":"btn-soft"} btn-sm" onclick="shiftModal()">${sh?"💵 Kas: "+esc(u.name.split(" ")[0]):"💵 Buka Kas"}</button>`:""}
         <button class="icon-btn" title="Mode gelap/terang" onclick="toggleDark()">${S.settings.dark?"☀️":"🌙"}</button>
         <div class="user-chip">${esc(u.name)} <span class="badge b-${u.role}">${roleLabel(u.role)}</span>
         <button class="btn btn-red btn-sm" onclick="doLogout()">Keluar</button></div>
@@ -2154,6 +2154,144 @@ async function renderCustSuccess(id){
 setInterval(flushPending,15000);
 window.addEventListener("online",flushPending);
 setTimeout(flushPending,1200);
+
+/* ============================================================
+   v5 — Member, shift & pantauan kehadiran (13 Des 2026)
+   Selfie wajib mulai/akhiri shift; foto hanya hari berjalan,
+   tertimpa/dihapus saat mulai shift hari berikutnya.
+   Tanpa pengenalan wajah.
+   ============================================================ */
+if(typeof S!=='undefined'&&S&&!Array.isArray(S.attendance))S.attendance=[];
+let attendanceDate=dateKey(Date.now());
+function myAttendanceToday(){
+  const u=currentUser();if(!u)return null;
+  const rows=(S.attendance||[]).filter(a=>a.userId===u.id&&a.date===dateKey(Date.now()));
+  return rows.find(a=>!a.endedAt)||rows[rows.length-1]||null;
+}
+function fmtDuration(min){
+  if(min===null||min===undefined||min==="")return "—";
+  const h=Math.floor(min/60),m=Math.round(min%60);
+  return h?h+" jam "+m+" mnt":m+" mnt";
+}
+function attendanceButtonHTML(){
+  const a=myAttendanceToday();
+  if(a&&!a.endedAt)return `<button class="btn btn-red btn-sm" onclick="attendanceModal('end')">⏹️ Akhiri Shift • ${fmtTime(a.startedAt)}</button>`;
+  return `<button class="btn btn-green btn-sm" onclick="attendanceModal('start')">▶️ Mulai Shift</button>`;
+}
+function attendanceModal(mode){
+  const u=currentUser();if(!u)return;
+  window._attendanceMode=mode;window._attendancePhoto=null;
+  const a=myAttendanceToday();
+  openModal(`<div class="modal-head"><h3>${mode==="start"?"▶️ Mulai Shift":"⏹️ Akhiri Shift"}</h3><button class="icon-btn" onclick="closeModal()">✕</button></div>
+  <div class="modal-body" style="text-align:center">
+    <p style="font-weight:900;font-size:16px;margin:2px 0">${esc(u.name)} <span class="badge b-${u.role}">${roleLabel(u.role)}</span></p>
+    <p class="sec-sub" style="margin:4px 0 14px">${mode==="start"?"Foto selfie wajib sebagai bukti mulai kerja.":"Mulai "+fmtTime(a?a.startedAt:Date.now())+" • foto selfie wajib sebagai bukti selesai kerja."}<br/>
+    Foto hanya disimpan hari ini dan tertimpa saat kamu mulai shift hari berikutnya.</p>
+    <div id="att-preview" style="width:190px;height:190px;margin:0 auto 14px;border-radius:24px;border:2.5px dashed var(--line);display:grid;place-items:center;background:var(--cream);overflow:hidden">
+      <span style="font-size:54px">🤳</span>
+    </div>
+    <label class="btn btn-navy btn-block" style="cursor:pointer">📷 Ambil Foto Selfie
+      <input type="file" accept="image/*" capture="user" hidden onchange="attendancePhotoPicked(this)"/></label>
+    <button id="att-submit" class="btn ${mode==="start"?"btn-green":"btn-red"} btn-block" style="margin-top:10px" disabled onclick="submitAttendance()">${mode==="start"?"▶️ Mulai Shift Sekarang":"⏹️ Akhiri Shift Sekarang"}</button>
+    <p class="hint" style="margin-top:10px">Tombol aktif setelah foto selfie diambil.</p>
+  </div>`);
+}
+function attendancePhotoPicked(input){
+  const file=input.files&&input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      let size=360,quality=0.62,data="";
+      for(let i=0;i<6;i++){
+        const canvas=document.createElement("canvas");
+        const scale=Math.min(1,size/Math.max(img.width,img.height));
+        canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+        canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+        data=canvas.toDataURL("image/jpeg",quality);
+        if(data.length<43000)break;
+        size=Math.round(size*0.8);quality=Math.max(0.4,quality-0.08);
+      }
+      window._attendancePhoto=data;
+      const prev=document.getElementById("att-preview");
+      if(prev)prev.innerHTML=`<img src="${data}" alt="Foto selfie" style="width:100%;height:100%;object-fit:cover"/>`;
+      const btn=document.getElementById("att-submit");if(btn)btn.disabled=false;
+    };
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+function submitAttendance(){
+  const u=currentUser(),mode=window._attendanceMode,photo=window._attendancePhoto;
+  if(!u||!photo){toast("Foto selfie wajib diambil dulu 🤳","err");return}
+  if(typeof S!=='undefined'&&S&&!Array.isArray(S.attendance))S.attendance=[];
+  const today=dateKey(Date.now());
+  if(mode==="start"){
+    /* foto hari sebelumnya dihapus/tertimpa */
+    S.attendance.forEach(a=>{if(a.userId===u.id&&a.date!==today){a.photoStart="";a.photoEnd=""}});
+    S.attendance.push({id:uid(),userId:u.id,userName:u.name,role:u.role,date:today,
+      startedAt:Date.now(),endedAt:"",durationMin:"",photoStart:photo,photoEnd:""});
+    audit("Mulai shift",u.name+" ("+roleLabel(u.role)+") • "+fmtTime(Date.now()));
+    save();closeModal();renderApp();
+    toast("Shift dimulai, semangat "+u.name.split(" ")[0]+"! 💪");
+  }else{
+    const a=(S.attendance||[]).filter(x=>x.userId===u.id&&!x.endedAt).pop();
+    if(!a){toast("Tidak ada shift berjalan","err");return}
+    a.endedAt=Date.now();
+    a.durationMin=Math.max(0,Math.round((a.endedAt-a.startedAt)/60000));
+    a.photoEnd=a.date===today?photo:"";
+    audit("Akhiri shift",u.name+" ("+roleLabel(u.role)+") • "+fmtTime(a.startedAt)+"–"+fmtTime(a.endedAt)+" • "+fmtDuration(a.durationMin));
+    save();closeModal();renderApp();
+    toast("Shift selesai. Terima kasih, "+u.name.split(" ")[0]+"! 🙏 Durasi "+fmtDuration(a.durationMin));
+  }
+}
+/* ---------- Admin: Pantauan Kehadiran ---------- */
+function renderAttendance(){
+  const date=attendanceDate,today=dateKey(Date.now());
+  const rows=S.users.filter(u=>u.active).map(u=>{
+    const list=(S.attendance||[]).filter(a=>a.userId===u.id&&a.date===date);
+    const open=list.find(a=>!a.endedAt),last=list[list.length-1];
+    const status=open?'<span class="badge b-dimasak">🟢 Sedang Shift</span>'
+      :last?'<span class="badge b-lunas">✅ Sudah Pulang</span>'
+      :'<span class="badge b-off">Belum Mulai</span>';
+    const totalMin=list.reduce((s,a)=>s+(Number(a.durationMin)||0),0);
+    const photo=(src,label)=>src&&date===today
+      ?`<img src="${src}" alt="${label}" title="${label}" style="width:52px;height:52px;object-fit:cover;border-radius:14px;border:2px solid var(--line)"/>`
+      :'<span style="color:var(--muted);font-weight:800">—</span>';
+    return `<tr><td><b>${esc(u.name)}</b><br/><small style="color:var(--muted)">@${esc(u.username)}</small></td>
+      <td><span class="badge b-${u.role}">${roleLabel(u.role)}</span></td>
+      <td>${status}</td>
+      <td>${list.length?list.map(a=>fmtTime(a.startedAt)).join("<br/>"):"—"}</td>
+      <td>${list.length?list.map(a=>a.endedAt?fmtTime(a.endedAt):"…").join("<br/>"):"—"}</td>
+      <td><b>${list.length?fmtDuration(totalMin||null):"—"}</b></td>
+      <td>${last?photo(last.photoStart,"Foto mulai shift"):"—"}</td>
+      <td>${last?photo(last.photoEnd,"Foto akhiri shift"):"—"}</td></tr>`;
+  }).join("");
+  const history=(S.attendance||[]).filter(a=>a.date===date).slice().sort((a,b)=>b.startedAt-a.startedAt);
+  $("#admin-root").innerHTML=`
+  <div class="notice info">🕐 <span>Pantauan kehadiran per member. Foto selfie hanya tampil untuk <b>hari berjalan</b>; foto hari sebelumnya otomatis terhapus/tertimpa saat member mulai shift hari berikutnya.</span></div>
+  <div class="toolbar">
+    <div class="field"><label>Tanggal</label><input type="date" value="${date}" onchange="attendanceDate=this.value;renderAttendance()"/></div>
+    <button class="btn btn-soft" onclick="attendanceDate=dateKey(Date.now());renderAttendance()">Hari Ini</button>
+    <button class="btn btn-soft" onclick="pullState(true)">🔄 Muat Ulang</button>
+  </div>
+  <div class="tbl-wrap"><table><thead><tr><th>Member</th><th>Peran</th><th>Status</th><th>Mulai</th><th>Selesai</th><th>Durasi</th><th>Foto Mulai</th><th>Foto Akhir</th></tr></thead>
+  <tbody>${rows}</tbody></table></div>
+  <h3 class="sec-title" style="font-size:17px">Riwayat ${fmtDate(new Date(date+"T12:00:00").getTime())}</h3>
+  ${history.length?`<div style="display:grid;gap:8px">${history.map(a=>`<div class="hbar-row"><span><b>${esc(a.userName)}</b> <span class="badge b-${a.role}">${roleLabel(a.role)}</span></span>
+    <span>${fmtTime(a.startedAt)} → ${a.endedAt?fmtTime(a.endedAt):"sedang shift"}</span><b>${a.endedAt?fmtDuration(a.durationMin):"🟢"}</b></div>`).join("")}</div>`
+    :`<div class="card"><div class="empty"><span class="big">🕐</span>Belum ada kehadiran pada tanggal ini.</div></div>`}`;
+}
+function renderAdmin(){
+  if(!isAdmin()){page="kasir";renderApp();return}
+  const tabs=[["dashboard","📊 Dashboard & Grafik"],["menu","🍽️ Edit Menu"],["pengguna","👥 Member & Password"],["kehadiran","🕐 Pantauan Kehadiran"],["pengaturan","⚙️ Pengaturan"],["laporan","🧾 Laporan & Backup"]];
+  $("#page-root").innerHTML=`
+  <h2 class="sec-title" style="margin-top:2px">🔐 Halaman Admin</h2>
+  <p class="sec-sub">Admin membuat member satu per satu (nama, username, password, peran). Setiap member login dengan username-nya sendiri dan aktivitasnya tercatat atas namanya.</p>
+  <nav class="subtabbar">${tabs.map(([id,label])=>`<button class="${adminTab===id?"on":""}" onclick="adminTab='${id}';renderAdmin()">${label}</button>`).join("")}</nav>
+  <div id="admin-root"></div>`;
+  ({dashboard:renderDashboard,menu:renderMenuAdmin,pengguna:renderUsers,kehadiran:renderAttendance,pengaturan:renderSettings,laporan:renderReports}[adminTab]||renderDashboard)();
+}
 
 /* ---------- Mulai ---------- */
 load();
