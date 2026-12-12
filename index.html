@@ -320,6 +320,34 @@ body.dark .success-card .order-no{color:var(--yellow)}
 .kpi-grid .kpi:nth-child(-n+4)::before{background:rgba(255,255,255,.35)}
 .menu-thumb{width:52px;height:40px;object-fit:cover;border-radius:10px;vertical-align:middle;margin-right:8px;border:1.5px solid var(--line)}
 .pos-thumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin-bottom:9px}
+
+/* ===== UI 13 Des: stepper ringkas dalam frame + popup checkout lega ===== */
+.cust-card .bd{padding:12px}
+.cust-card .row{flex-direction:column;align-items:stretch;gap:9px;margin-top:9px;min-width:0}
+.cust-card .price{font-size:15.5px;white-space:nowrap}
+.add-btn{width:100%;height:42px;min-height:42px;border-radius:14px;font-size:15px;font-family:Montserrat,sans-serif;letter-spacing:.01em;box-shadow:0 7px 16px rgba(255,122,41,.35)}
+.cust-stepper{display:flex;width:100%;max-width:100%;box-sizing:border-box;align-items:center;justify-content:space-between;gap:6px;background:linear-gradient(145deg,#173A6B,#24509B);border-radius:14px;padding:4px;box-shadow:0 7px 16px rgba(23,58,107,.28)}
+.cust-stepper button{width:38px;height:34px;min-height:34px;flex:0 0 38px;border-radius:11px;background:rgba(255,255,255,.18);font-size:19px;line-height:1;display:grid;place-items:center;transition:.12s}
+.cust-stepper button:active{transform:scale(.9);background:var(--yellow);color:#173A6B}
+.cust-stepper b{flex:1;min-width:0;font-family:Montserrat,sans-serif;font-size:15px}
+.qty-ctrl{background:linear-gradient(145deg,#173A6B,#24509B);border:0;padding:3px;gap:3px}
+.qty-ctrl button{width:32px;height:32px;min-height:32px;background:rgba(255,255,255,.18);color:#fff;border-radius:999px}
+.qty-ctrl button:hover{background:var(--yellow);color:#173A6B}
+.qty-ctrl b{color:#fff;min-width:24px}
+.money-in{font-family:Montserrat,sans-serif;font-weight:800;letter-spacing:.01em}
+.modal.checkout{width:min(700px,100%);border-radius:28px}
+.modal.checkout .modal-head{padding:22px 26px 0}
+.modal.checkout .modal-head h3{font-size:17.5px}
+.modal.checkout .modal-body{padding:16px 26px 26px;font-size:13.5px}
+.modal.checkout .cart-item{padding:14px 16px;border-radius:18px}
+.modal.checkout .cart-item b{font-size:13.5px}
+.modal.checkout .field label{font-size:12px}
+.modal.checkout .field input{padding:11px 14px;font-size:14px}
+.modal.checkout .pay-grid button{padding:11px 6px;font-size:13px}
+.modal.checkout .totals{font-size:13.5px;gap:7px}
+.modal.checkout .totals .grand{font-size:17.5px}
+.modal.checkout .sec-sub{font-size:12.5px}
+@media(max-width:560px){.modal.checkout .modal-head{padding:20px 18px 0}.modal.checkout .modal-body{padding:14px 18px 20px}}
 </style>
 </head>
 <body>
@@ -338,7 +366,10 @@ const LS_KEY="aiKasir.v1", LS_CART="aiKasir.cart", SS_KEY="aiKasir.session";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const rp=n=>"Rp"+Math.round(Number(n)||0).toLocaleString("id-ID");
+const rp=n=>"Rp "+Math.round(Number(n)||0).toLocaleString("id-ID")+",-";
+const parseRp=v=>Number(String(v??"").replace(/[^0-9]/g,""))||0;
+function fmtMoney(el){const v=parseRp(el.value);el.value=el.value.trim()===""?"":rp(v)}
+function cartMoney(field,el){cart[field]=cart.discountType==="rupiah"||field==="paid"?parseRp(el.value):el.value;if(field==="paid"||cart.discountType==="rupiah")fmtMoney(el);saveCart()}
 const rpShort=n=>{n=Number(n)||0;if(Math.abs(n)>=1e6)return "Rp"+(n/1e6).toLocaleString("id-ID",{maximumFractionDigits:1})+" jt";if(Math.abs(n)>=1e3)return "Rp"+Math.round(n/1e3)+" rb";return rp(n)};
 const pad=n=>String(n).padStart(2,"0");
 const dateKey=d=>{d=new Date(d);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
@@ -403,7 +434,7 @@ function cartTotals(c=cart){
 /* ---------- Toast & modal ---------- */
 let toastTimer;
 function toast(msg,type){const t=$("#toast");t.textContent=msg;t.className="show"+(type==="err"?" err":"");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.className="",3200)}
-function openModal(html,wide){$("#modal-root").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal${wide?" wide":""}">${html}</div></div>`}
+function openModal(html,wide){$("#modal-root").innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal${wide==="checkout"?" checkout":wide?" wide":""}">${html}</div></div>`}
 function closeModal(){$("#modal-root").innerHTML=""}
 function confirmModal(title,msg,okLabel,onOk){
   window._confirmOk=()=>{closeModal();onOk()};
@@ -467,7 +498,7 @@ function shiftModal(){
   const sh=activeShift();
   if(!sh){
     openModal(`<div class="modal-head"><h3>🕐 Buka Shift</h3><button class="icon-btn" onclick="closeModal()">✕</button></div>
-    <div class="modal-body"><div class="field"><label>Kas awal di laci (Rp)</label><input id="sh-cash" type="number" min="0" value="200000"/>
+    <div class="modal-body"><div class="field"><label>Kas Awal di Laci</label><input id="sh-cash" class="money-in" inputmode="numeric" value="Rp 200.000,-" oninput="fmtMoney(this)"/>
     <div class="hint">Uang modal receh/kembalian di awal shift.</div></div>
     <button class="btn btn-green btn-block" onclick="openShift()">Buka Shift Sekarang</button></div>`);
   }else{
@@ -484,20 +515,20 @@ function shiftModal(){
         <div class="row"><span>Kas awal</span><b>${rp(sh.openingCash)}</b></div>
         <div class="row grand"><span>Kas seharusnya di laci</span><span>${rp(sh.openingCash+cashSales)}</span></div>
       </div>
-      <div class="field" style="margin-top:14px"><label>Kas fisik dihitung (Rp)</label><input id="sh-counted" type="number" min="0" placeholder="Hitung uang di laci…"/>
+      <div class="field" style="margin-top:14px"><label>Kas Fisik Dihitung</label><input id="sh-counted" class="money-in" inputmode="numeric" placeholder="Rp 0,-" oninput="fmtMoney(this)"/>
       <div class="hint">Selisih akan tercatat untuk Admin.</div></div>
       <button class="btn btn-orange btn-block" onclick="closeShift(${sh.openingCash+cashSales})">Tutup Shift &amp; Simpan Rekap</button>
     </div>`);
   }
 }
 function openShift(){
-  const cash=Number($("#sh-cash").value)||0,u=currentUser();
+  const cash=parseRp($("#sh-cash").value),u=currentUser();
   S.shifts.unshift({id:uid(),userId:u.id,userName:u.name,role:u.role,openedAt:Date.now(),closedAt:null,openingCash:cash,countedCash:null,expectedCash:null});
   audit("Buka shift",u.name+" • kas awal "+rp(cash));save();closeModal();renderApp();toast("Shift dibuka. Semangat! 💪");
 }
 function closeShift(expected){
   const sh=activeShift();if(!sh)return;
-  sh.closedAt=Date.now();sh.expectedCash=expected;sh.countedCash=Number($("#sh-counted").value)||0;
+  sh.closedAt=Date.now();sh.expectedCash=expected;sh.countedCash=parseRp($("#sh-counted").value);
   audit("Tutup shift",sh.userName+" • seharusnya "+rp(expected)+" • dihitung "+rp(sh.countedCash)+" • selisih "+rp(sh.countedCash-expected));
   save();closeModal();renderApp();
   toast(sh.countedCash===expected?"Shift ditutup, kas pas! ✅":"Shift ditutup. Selisih "+rp(sh.countedCash-expected));
@@ -637,7 +668,7 @@ function cartHTML(){
             <option value="persen" ${cart.discountType==="persen"?"selected":""}>%</option>
             <option value="rupiah" ${cart.discountType==="rupiah"?"selected":""}>Rp</option>
           </select>
-          <input type="number" min="0" value="${esc(cart.discountVal)}" oninput="cartField('discountVal',this.value)"/>
+          <input class="money-in" inputmode="numeric" value="${cart.discountType==="rupiah"&&cart.discountVal?rp(cart.discountVal):esc(cart.discountVal)}" placeholder="${cart.discountType==="rupiah"?"Rp 0,-":"0"}" oninput="cartMoney('discountVal',this)" onchange="refreshCart()"/>
         </div></div>
       <div class="field"><label>Catatan Pesanan</label><input value="${esc(cart.note)}" placeholder="cth: ulang tahun" oninput="cartField('note',this.value)"/></div>
     </div>
@@ -651,9 +682,9 @@ function cartHTML(){
     <div class="field" style="margin-top:12px"><label>Metode Pembayaran</label>
       <div class="pay-grid" style="margin:0">${pays.map(p=>`<button class="${cart.paymentMethod===p?"on":""}" onclick="cartField('paymentMethod','${p}')">${p==="Tunai"?"💵":p==="QRIS"?"📱":p==="Transfer"?"🏦":p==="Kartu"?"💳":"👛"} ${p}</button>`).join("")}</div>
     </div>
-    ${cart.paymentMethod==="Tunai"?`<div class="field"><label>Uang Diterima (Rp)</label>
-      <input type="number" min="0" value="${esc(cart.paid)}" placeholder="${t.total}" oninput="cartField('paid',this.value)"/>
-      <div class="quick-cash">${[t.total,20000,50000,100000,200000].filter((v,i,a)=>v>0&&a.indexOf(v)===i).map(v=>`<button class="chip" onclick="cartField('paid','${v}')">${v===t.total?"Uang Pas":rpShort(v)}</button>`).join("")}</div>
+    ${cart.paymentMethod==="Tunai"?`<div class="field"><label>Uang Diterima</label>
+      <input class="money-in" inputmode="numeric" value="${cart.paid?rp(cart.paid):""}" placeholder="${rp(t.total)}" oninput="cartMoney('paid',this)" onchange="refreshCart()"/>
+      <div class="quick-cash">${[t.total,20000,50000,100000,200000].filter((v,i,a)=>v>0&&a.indexOf(v)===i).map(v=>`<button class="chip" onclick="cartField('paid','${v}')">${v===t.total?"Uang Pas":rp(v)}</button>`).join("")}</div>
       ${paid?`<div class="hint" style="font-size:14px">${change>=0?"Kembalian: <b class='up'>"+rp(change)+"</b>":"Kurang: <b class='down'>"+rp(-change)+"</b>"}</div>`:""}
     </div>`:""}
     <div style="display:grid;gap:8px;margin-top:6px">
@@ -828,8 +859,8 @@ function payOrderModal(id){
     <p style="font-weight:800">${esc(o.no)} • ${esc(o.customer)}${o.table?" • Meja "+esc(o.table):""}<br/>Total: <b style="font-size:20px">${rp(o.total)}</b></p>
     <div class="field"><label>Metode</label><div class="pay-grid" style="margin:0" id="pay-methods">
       ${["Tunai","QRIS","Transfer","Kartu","E-Wallet"].map(p=>`<button class="${o.paymentMethod===p?"on":""}" onclick="pickPayMethod(this,'${p}')">${p}</button>`).join("")}</div></div>
-    <div class="field"><label>Uang Diterima (khusus Tunai)</label><input id="pay-amount" type="number" min="0" placeholder="${o.total}"/>
-    <div class="quick-cash">${[o.total,50000,100000,200000].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<button class="chip" onclick="document.getElementById('pay-amount').value=${v}">${v===o.total?"Uang Pas":rpShort(v)}</button>`).join("")}</div></div>
+    <div class="field"><label>Uang Diterima (khusus Tunai)</label><input id="pay-amount" class="money-in" inputmode="numeric" placeholder="${rp(o.total)}" oninput="fmtMoney(this)"/>
+    <div class="quick-cash">${[o.total,50000,100000,200000].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<button class="chip" onclick="document.getElementById('pay-amount').value='${rp(v)}'">${v===o.total?"Uang Pas":rp(v)}</button>`).join("")}</div></div>
     <button class="btn btn-green btn-block" onclick="confirmPayOrder()">✅ Tandai Lunas</button>
   </div>`);
 }
@@ -838,7 +869,7 @@ function confirmPayOrder(){
   const o=window._payOrder;if(!o)return;
   const method=window._payMethod||o.paymentMethod;
   let paid=o.total,change=0;
-  if(method==="Tunai"){paid=Number($("#pay-amount").value)||0;if(paid<o.total){toast("Uang kurang "+rp(o.total-paid),"err");return}change=paid-o.total}
+  if(method==="Tunai"){paid=parseRp($("#pay-amount").value);if(paid<o.total){toast("Uang kurang "+rp(o.total-paid),"err");return}change=paid-o.total}
   o.paymentMethod=method;o.paid=paid;o.change=change;o.paymentStatus="lunas";o.updatedAt=Date.now();
   if(activeShift()&&!o.shiftId)o.shiftId=activeShift().id;
   audit("Pembayaran diterima",o.no+" • "+rp(o.total)+" • "+method);
@@ -935,7 +966,7 @@ function renderDashboardBase(){
   ${unpaid.length?`<div class="notice warn">💸 <span><b>${unpaid.length} pesanan belum bayar</b> senilai ${rp(sumTotal(unpaid))}.</span>
     <button class="btn btn-yellow btn-sm" onclick="histFilter={q:'',status:'semua',pay:'belum',from:'',to:''};goPage('riwayat')">Lihat &amp; Tagih</button></div>`:""}
   <div class="kpi-grid">
-    <div class="kpi"><small>Omzet Hari Ini</small><b>${rp(omzetToday)}</b><span class="${diff>=0?"up":"down"}">${diff>=0?"▲":"▼"} ${Math.abs(diff)}% vs kemarin (${rpShort(omzetYest)})</span></div>
+    <div class="kpi"><small>Omzet Hari Ini</small><b>${rp(omzetToday)}</b><span class="${diff>=0?"up":"down"}">${diff>=0?"▲":"▼"} ${Math.abs(diff)}% vs kemarin (${rp(omzetYest)})</span></div>
     <div class="kpi orange"><small>Transaksi Hari Ini</small><b>${today.length} struk</b><span>rata-rata ${rp(avg)}/struk</span></div>
     <div class="kpi green"><small>Omzet Bulan Ini</small><b>${rp(sumTotal(month))}</b><span>${month.length} transaksi lunas</span></div>
     <div class="kpi navy"><small>Estimasi Laba Kotor Bulan Ini</small><b>${rp(profit)}</b><span>dari HPP yang diisi di menu</span></div>
@@ -947,7 +978,7 @@ function renderDashboardBase(){
     ${[7,14,30].map(d=>`<button class="chip ${chartDays===d?"on":""}" onclick="chartDays=${d};renderDashboard()">${d} Hari</button>`).join("")}
   </div>
   <div class="chart-grid two">
-    <section class="card"><div class="card-head navy"><span>📈 Grafik Penjualan ${chartDays} Hari Terakhir</span><span class="badge b-accent">${rpShort(sumTotal(paidOrders().filter(o=>o.createdAt>=now-(chartDays-1)*864e5)))}</span></div>
+    <section class="card"><div class="card-head navy"><span>📈 Grafik Penjualan ${chartDays} Hari Terakhir</span><span class="badge b-accent">${rp(sumTotal(paidOrders().filter(o=>o.createdAt>=now-(chartDays-1)*864e5)))}</span></div>
       <div class="card-body"><div class="chart-box">${salesBarChart(chartDays)}</div>
       <div class="legend"><span><i style="background:var(--yellow)"></i>Hari biasa</span><span><i style="background:var(--orange)"></i>Akhir pekan</span><span><i style="background:#173A6B"></i>Hari ini</span></div></div></section>
     <section class="card"><div class="card-head orange"><span>🍩 Penjualan per Kategori</span></div>
@@ -1010,7 +1041,7 @@ function donutChart(data){
     <svg viewBox="0 0 180 180" width="180" height="180" role="img">${segs}
       <text x="90" y="86" text-anchor="middle" font-size="13" font-weight="800" fill="var(--muted)">TOTAL</text>
       <text x="90" y="106" text-anchor="middle" font-size="16" font-weight="900" fill="var(--ink)">${rpShort(total)}</text></svg>
-    <div style="display:grid;gap:7px;font-weight:800;font-size:13.5px">${data.map((x,i)=>`<span><i style="width:12px;height:12px;border-radius:4px;display:inline-block;background:${colors[i%colors.length]};margin-right:7px"></i>${esc(x.label)} — ${rpShort(x.value)} (${Math.round(x.value/total*100)}%)</span>`).join("")}</div></div>`;
+    <div style="display:grid;gap:7px;font-weight:800;font-size:13.5px">${data.map((x,i)=>`<span><i style="width:12px;height:12px;border-radius:4px;display:inline-block;background:${colors[i%colors.length]};margin-right:7px"></i>${esc(x.label)} — ${rp(x.value)} (${Math.round(x.value/total*100)}%)</span>`).join("")}</div></div>`;
 }
 function topMenuHTML(days){
   const map={};
@@ -1020,7 +1051,7 @@ function topMenuHTML(days){
   const max=top[0].qty,medals=["🥇","🥈","🥉"];
   return top.map((x,i)=>`<div class="hbar-row"><span>${medals[i]||"•"} ${esc(x.name)}</span>
     <span class="hbar-track"><span class="hbar-fill" style="display:block;width:${Math.round(x.qty/max*100)}%"></span></span>
-    <b>${x.qty}× • ${rpShort(x.total)}</b></div>`).join("");
+    <b>${x.qty}× • ${rp(x.total)}</b></div>`).join("");
 }
 function hourChart(days){
   const hours=Array.from({length:15},(_,i)=>i+8),map={};hours.forEach(h=>map[h]=0);
@@ -1083,8 +1114,8 @@ function menuFormBase(id){
         <div class="quick-cash">${["🍗","☕","🧋","🍚","🍜","🍟","🍰","🥤","🍹","🍕","🍔","🥗"].map(e=>`<button type="button" class="chip" onclick="document.getElementById('mf-icon').value='${e}'">${e}</button>`).join("")}</div></div>
     </div>
     <div class="grid2">
-      <div class="field"><label>Harga Jual (Rp) *</label><input id="mf-price" type="number" min="0" value="${m.price}"/></div>
-      <div class="field"><label>HPP / Modal (Rp)</label><input id="mf-cost" type="number" min="0" value="${m.cost||""}" placeholder="untuk hitung laba"/></div>
+      <div class="field"><label>Harga Jual *</label><input id="mf-price" class="money-in" inputmode="numeric" value="${rp(m.price)}" oninput="fmtMoney(this)"/></div>
+      <div class="field"><label>HPP / Modal</label><input id="mf-cost" class="money-in" inputmode="numeric" value="${m.cost?rp(m.cost):""}" placeholder="Rp 0,-" oninput="fmtMoney(this)"/></div>
     </div>
     <div class="grid2">
       <div class="field"><label>Stok</label><input id="mf-stock" type="number" min="0" value="${m.stock===null?"":m.stock}" placeholder="Kosongkan = tak terbatas"/></div>
@@ -1099,10 +1130,10 @@ function menuFormBase(id){
 function saveMenuBase(){
   if(!isAdmin())return;
   const name=$("#mf-name").value.trim(),category=$("#mf-cat").value.trim()||"Lainnya";
-  const price=Number($("#mf-price").value)||0;
+  const price=parseRp($("#mf-price").value);
   if(!name||price<=0){toast("Nama menu dan harga jual wajib diisi","err");return}
   const stockRaw=$("#mf-stock").value.trim();
-  const data={name,category,price,cost:Number($("#mf-cost").value)||0,stock:stockRaw===""?null:Math.max(0,Number(stockRaw)||0),
+  const data={name,category,price,cost:parseRp($("#mf-cost").value),stock:stockRaw===""?null:Math.max(0,Number(stockRaw)||0),
     icon:$("#mf-icon").value.trim()||"🍽️",available:$("#mf-available").value==="1",desc:$("#mf-desc").value.trim()};
   if(window._editMenuId){
     const m=S.menu.find(x=>x.id===window._editMenuId);Object.assign(m,data);audit("Edit menu",name+" • "+rp(price));
@@ -1420,8 +1451,8 @@ function custGridHTML(){
           ${out?`<span class="soldout">HABIS</span>`:""}</div>
         <div class="bd"><span class="cat">${esc(m.category)}</span><b class="name">${esc(m.name)}</b>
           <div class="row"><span class="price">${rp(m.price)}</span>
-          ${out?"":inCart?`<span class="cust-stepper"><button onclick="custAdd('${m.id}',-1)">−</button><b>${inCart.qty}</b><button onclick="custAdd('${m.id}',1)">+</button></span>`
-            :`<button class="add-btn" aria-label="Tambah ${esc(m.name)}" onclick="custAdd('${m.id}',1)">+</button>`}
+          ${out?"":inCart?`<span class="cust-stepper"><button onclick="custAdd('${m.id}',-1)">−</button><b>${inCart.qty}</b><button onclick="custAdd('${m.id}',1)">+ Tambah</button></span>`
+            :`<button class="add-btn" aria-label="Tambah ${esc(m.name)}" onclick="custAdd('${m.id}',1)">+ Tambah</button>`}
           </div></div></article>`;
     }).join("")}</div>`;
   }).join("");
@@ -1465,7 +1496,7 @@ function custCheckoutModal(){
     </div>
     <button class="btn btn-orange btn-block" style="margin-top:14px;font-size:16px;padding:15px" onclick="custSubmit()">✅ Kirim Pesanan ke Dapur</button>
     <p class="sec-sub" style="text-align:center;margin:10px 0 0">Pesanan langsung masuk antrian dapur. Bayar di kasir sambil sebut nomor pesananmu.</p>
-  </div>`);
+  </div>`,"checkout");
 }
 function custAddModal(id,delta){custAdd(id,delta);if(custTotals().count)custCheckoutModal();else closeModal()}
 function custNote(id,v){const it=custCart.items.find(x=>x.menuId===id);if(it){it.note=v;saveCustCart()}}
