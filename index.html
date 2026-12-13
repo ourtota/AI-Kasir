@@ -2441,6 +2441,83 @@ async function flushPending(){
   finally{flushingPending=false}
 }
 
+/* ============================================================
+   v7 — Sinkron andal + verifikasi shift ke server (13 Des 2026)
+   Push tidak lagi terlewat saat sinkron lain berjalan;
+   Mulai/Akhiri Shift menunggu konfirmasi server.
+   ============================================================ */
+let pushQueued=false;
+async function pushState(){
+  if(!session||!session.token)return false;
+  if(syncBusy){pushQueued=true;return false}
+  syncBusy=true;setSyncStatus("☁️ Menyimpan…");
+  let ok=false;
+  try{
+    const data=await apiCall({action:"push",token:session.token,state:S});
+    applyingServer=true;
+    const dark=S.settings.dark;
+    if(data.state)S=data.state;S.settings.dark=dark;S.demoSeeded=true;
+    if(!Array.isArray(S.attendance))S.attendance=[];
+    saveLocal();applyingServer=false;
+    setSyncStatus("☁️ Tersimpan "+fmtTime(Date.now()));
+    ok=true;
+  }catch(e){
+    applyingServer=false;
+    setSyncStatus("⚠️ Gagal simpan ke Sheet");
+    if(Date.now()-lastSyncError>30000){lastSyncError=Date.now();toast("Gagal menyimpan ke Google Sheet: "+e.message,"err")}
+  }finally{
+    syncBusy=false;
+    if(pushQueued){pushQueued=false;setTimeout(pushState,300)}
+  }
+  return ok;
+}
+async function pushStateVerified(check){
+  for(let attempt=0;attempt<4;attempt++){
+    if(syncBusy){await new Promise(r=>setTimeout(r,900));continue}
+    const ok=await pushState();
+    if(ok&&(!check||check()))return true;
+    await new Promise(r=>setTimeout(r,1200));
+  }
+  return false;
+}
+async function submitAttendance(){
+  const u=currentUser(),mode=window._attendanceMode,photo=window._attendancePhoto;
+  if(!u||!photo){toast("Foto selfie wajib diambil dulu 🤳","err");return}
+  if(!Array.isArray(S.attendance))S.attendance=[];
+  const today=dateKey(Date.now());
+  const btn=document.getElementById("att-submit");
+  if(btn){btn.disabled=true;btn.textContent="⏳ Memverifikasi ke server…"}
+  let rowId=null;
+  if(mode==="start"){
+    S.attendance.forEach(a=>{if(a.userId===u.id&&a.date!==today){a.photoStart="";a.photoEnd=""}});
+    rowId=uid();
+    S.attendance.push({id:rowId,userId:u.id,userName:u.name,role:u.role,date:today,
+      startedAt:Date.now(),endedAt:"",durationMin:"",photoStart:photo,photoEnd:""});
+    audit("Mulai shift",u.name+" ("+roleLabel(u.role)+") • "+fmtTime(Date.now()));
+  }else{
+    const a=(S.attendance||[]).filter(x=>x.userId===u.id&&!x.endedAt).pop();
+    if(!a){toast("Tidak ada shift berjalan","err");return}
+    rowId=a.id;
+    a.endedAt=Date.now();
+    a.durationMin=Math.max(0,Math.round((a.endedAt-a.startedAt)/60000));
+    a.photoEnd=a.date===today?photo:"";
+    audit("Akhiri shift",u.name+" ("+roleLabel(u.role)+") • "+fmtTime(a.startedAt)+"–"+fmtTime(a.endedAt)+" • "+fmtDuration(a.durationMin));
+  }
+  saveLocal();
+  const verified=await pushStateVerified(()=>
+    (S.attendance||[]).some(a=>a.id===rowId&&(mode==="start"?!a.endedAt:!!a.endedAt)));
+  closeModal();renderApp();
+  if(verified){
+    if(mode==="start")toast("Shift dimulai & terverifikasi server ✅ Semangat "+u.name.split(" ")[0]+"! 💪");
+    else{
+      const a=(S.attendance||[]).find(x=>x.id===rowId);
+      toast("Shift selesai & terverifikasi server ✅ Terima kasih, "+u.name.split(" ")[0]+"! 🙏 Durasi "+fmtDuration(a?a.durationMin:null));
+    }
+  }else{
+    toast("⚠️ Shift belum terverifikasi ke server. Cek koneksi lalu tekan tombol shift lagi.","err");
+  }
+}
+
 /* ---------- Mulai ---------- */
 load();
 try{session=JSON.parse(sessionStorage.getItem(SS_KEY)||"null")}catch(e){session=null}
